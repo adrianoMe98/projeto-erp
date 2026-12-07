@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  distDir:
+    process.env.ERP_NEXT_VALIDATION === "1" ? ".next-validation" : ".next",
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
   // Usa a API do compilador fixado no lockfile, com verificação de tipos ativa.

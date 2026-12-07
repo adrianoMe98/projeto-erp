@@ -1,4 +1,4 @@
-# ERP com Next.js e Supabase — primeira etapa
+# ERP com Next.js e Supabase
 
 Esta é a base da reescrita. O Django continua na raiz; não há substituição automática
 da instalação do homelab, importação dos dados antigos ou publicação do ambiente.
@@ -8,6 +8,12 @@ acesso pendente, saída da conta e lista, busca, paginação, criação e ediç�
 O cliente final tem somente consulta ao próprio cadastro. Operadores e administradores
 podem cadastrar e editar a carteira. Desative cadastros para preservá-los: a aplicação
 não permite exclusão.
+
+Em **Chamados**, o cliente abre e acompanha solicitações da própria empresa e consulta
+a franquia, o consumo e o saldo do mês em `America/Recife`. A equipe também cria e
+edita chamados, vincula equipamentos da empresa, registra horas manuais e consulta os
+apontamentos. O cronômetro inicia em **Em andamento**, acumula ao sair desse estado e
+converte o total em um apontamento ao concluir. Cancelar descarta o tempo em aberto.
 
 ## Instalar e executar
 
@@ -30,6 +36,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=SUA-CHAVE-PUBLICA
 Nenhuma chave privilegiada (`service_role` ou `sb_secret_…`) é necessária no aplicativo.
 Não coloque essas chaves em variáveis `NEXT_PUBLIC_*`. Sem configuração, o aplicativo
 exibe o estado de preparação; não simula autenticação nem inventa cadastros.
+
+Na VM que usa a porta 3001, inicie o frontend com `npm run dev -- --port 3001`.
 
 ## Banco e contas
 
@@ -71,21 +79,37 @@ nesta etapa. As credenciais geradas pelo CLI são exclusivamente locais. Consult
 Não execute `db reset`, `db push` ou comandos com `--linked` contra um banco existente
 para tentar resolver falhas. Os testes SQL usam transações revertidas.
 
+Para atualizar a base local existente com Helpdesk, confirme o destino e aplique as
+migrations pendentes na raiz do repositório:
+
+```sh
+web/node_modules/.bin/supabase migration list --local
+web/node_modules/.bin/supabase migration up --local
+```
+
+A migration de Helpdesk acrescenta a franquia de 10 h aos cadastros existentes e
+cria chamados, apontamentos e o cadastro de equipamentos usado para os vínculos.
+A equipe pode editar a franquia na ficha do cliente. As notas dos apontamentos são
+acessíveis à equipe, e o saldo exibido inclui todos os lançamentos do mês de cada empresa.
+
 ## Validação
 
 ```sh
 cd web
 npm run check
+npm run format:check
 CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e
 ```
 
-O segundo comando valida os temas claro/escuro e as proteções sem configuração;
-execute com `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` vazias.
-Se não houver Chromium instalado, use o instalador oficial do Playwright.
+O teste de navegador cobre os temas claro/escuro com as variáveis públicas vazias
+no servidor de teste. Use o Chromium instalado pelo Playwright ou informe `CHROMIUM_PATH`.
+O Playwright usa a porta 3100 por padrão. Defina `PLAYWRIGHT_PORT` para escolher outra.
+Para rodar o build de validação com o servidor de desenvolvimento ativo, use
+`ERP_NEXT_VALIDATION=1 npm run check`.
 As políticas RLS são validadas por `supabase test db`, com usuários distintos.
 
-Para validar login, criação/edição, saída, conta sem perfil e consulta isolada com
-Supabase real local, execute após subir o stack:
+Para validar login, clientes, Helpdesk, isolamento e a conclusão concorrente de
+chamados com Supabase real local, execute após subir o stack e aplicar as migrations:
 
 ```sh
 CHROMIUM_PATH=/usr/bin/chromium npm run test:integration
@@ -112,7 +136,7 @@ configuração e três com Auth/API reais). O Django preservado também aprovou 
 1. Vincular o projeto Supabase escolhido e homologar acessos com a equipe.
 2. Migrar IPAM com tipos nativos `cidr`/`inet`, VRFs, hierarquia, alocação transacional
    e as regras de isolamento já existentes no Django.
-3. Migrar helpdesk, contratos e financeiro, com testes e plano explícito de importação.
+3. Migrar contratos e financeiro, com testes e plano explícito de importação.
 4. Preparar Storage privado para anexos, com políticas por cliente e URLs assinadas.
 
 Storage, recuperação de senha por e-mail, gestão de usuários pela interface, CGNAT,

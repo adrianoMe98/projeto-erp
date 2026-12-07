@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-// Fluxo sem credenciais. Execute com as duas NEXT_PUBLIC_SUPABASE_* vazias.
+// O servidor desta suíte recebe as duas NEXT_PUBLIC_SUPABASE_* vazias.
 for (const colorScheme of ["light", "dark"] as const) {
   test(`acesso sem configuração, tema ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
@@ -15,6 +15,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       page.getByRole("button", { name: /Entrar na plataforma/ }),
     ).toBeDisabled();
     await page.goto("/clientes/novo");
-    await expect(page).toHaveURL("http://127.0.0.1:3000/");
+    await expect(page).toHaveURL("/");
   });
 }

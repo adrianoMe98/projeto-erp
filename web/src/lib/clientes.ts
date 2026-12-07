@@ -11,6 +11,7 @@ export function parseCliente(form: FormData): ClienteInput {
     .toUpperCase();
   const email = read("email");
   const telefone = read("telefone");
+  const franquia = read("franquia_horas");
   if (!nome_fantasia || nome_fantasia.length > 150)
     throw new Error("Informe um nome de até 150 caracteres.");
   if (!contato_principal || contato_principal.length > 100)
@@ -26,6 +27,13 @@ export function parseCliente(form: FormData): ClienteInput {
     (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
   )
     throw new Error("Informe um e-mail válido.");
+  if (
+    form.has("franquia_horas") &&
+    (!/^\d+$/.test(franquia) || Number(franquia) > 2147483647)
+  )
+    throw new Error(
+      "Informe uma franquia mensal em horas inteiras, a partir de zero.",
+    );
   return {
     nome_fantasia,
     razao_social,
@@ -33,6 +41,7 @@ export function parseCliente(form: FormData): ClienteInput {
     cnpj,
     email,
     telefone,
+    ...(franquia ? { franquia_horas: Number(franquia) } : {}),
     ativo: form.get("ativo") === "on",
   };
 }

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { requireAccess } from "@/lib/auth";
 import { ClienteForm } from "../../cliente-form";
 export default async function EditarCliente({
@@ -26,6 +27,12 @@ export default async function EditarCliente({
             Mantenha as informações da sua carteira atualizadas.
           </p>
         </div>
+        <Link
+          className="button secondary"
+          href={"/chamados/novo?cliente=" + cliente.id}
+        >
+          Abrir chamado
+        </Link>
       </div>
       <ClienteForm cliente={cliente} />
     </>
