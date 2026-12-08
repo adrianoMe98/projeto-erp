@@ -4,7 +4,12 @@ import { AlternarTema } from "../tema";
 import { LoginForm } from "./login-form";
 
 export const dynamic = "force-dynamic";
-export default function Login() {
+export default async function Login({
+  searchParams,
+}: {
+  searchParams: Promise<{ senha?: string }>;
+}) {
+  const { senha } = await searchParams;
   return (
     <main className="login-shell">
       <section className="login-story">
@@ -32,11 +37,18 @@ export default function Login() {
           <span className="pill">BEM-VINDO DE VOLTA</span>
           <h2>Acesse sua conta</h2>
           <p className="muted">Use o e-mail cadastrado pela sua equipe.</p>
+          {senha === "atualizada" && (
+            <p className="notice" role="status">
+              Senha atualizada. Entre com a nova senha.
+            </p>
+          )}
           <LoginForm configured={!!supabaseConfig()} />
           <p className="login-help">
-            Precisa de acesso ou de uma nova senha?
-            <br />
-            Fale com o administrador da sua equipe.
+            {supabaseConfig() ? (
+              <Link href="/login/recuperar">Esqueci minha senha</Link>
+            ) : (
+              "Fale com o administrador da sua equipe."
+            )}
           </p>
         </div>
       </section>

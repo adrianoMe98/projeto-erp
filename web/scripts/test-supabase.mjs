@@ -7,10 +7,20 @@ const cli = fileURLToPath(
   new URL("../node_modules/.bin/supabase", import.meta.url),
 );
 const status = JSON.parse(
-  execFileSync(cli, ["status", "--workdir", root, "-o", "json"], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-  }),
+  execFileSync(
+    cli,
+    [
+      "status",
+      "--workdir",
+      process.env.ERP_TEST_SUPABASE_WORKDIR || root,
+      "-o",
+      "json",
+    ],
+    {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+    },
+  ),
 );
 const url = status.API_URL;
 if (!status.ANON_KEY || !status.SERVICE_ROLE_KEY)

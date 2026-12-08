@@ -13,6 +13,8 @@ export default defineConfig({
       SUPABASE_TEST_PIX_TOKEN: "",
       ERP_PIX_WEBHOOK_TOKEN: process.env.SUPABASE_TEST_PIX_TOKEN ?? "",
       ERP_PIX_WEBHOOK_SERVICE_KEY: process.env.SUPABASE_TEST_SERVICE_KEY ?? "",
+      ERP_ORIGEM_PUBLICA: baseURL,
+      ERP_AUTH_ADMIN_KEY: process.env.SUPABASE_TEST_SERVICE_KEY ?? "",
       ERP_CONTRATOS_UPLOAD_KEY: process.env.SUPABASE_TEST_SERVICE_KEY ?? "",
     },
   },

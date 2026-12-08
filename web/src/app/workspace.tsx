@@ -6,6 +6,7 @@ import {
   LogOut,
   Network,
   Router,
+  ShieldCheck,
   Tickets,
   Users,
 } from "lucide-react";
@@ -18,7 +19,7 @@ export async function Workspace({
   area,
   children,
 }: {
-  area: "clientes" | "chamados" | "ipam" | "financeiro" | "cgnat";
+  area: "clientes" | "chamados" | "ipam" | "financeiro" | "cgnat" | "usuarios";
   children: React.ReactNode;
 }) {
   const { perfil } = await requireAccess();
@@ -32,6 +33,9 @@ export async function Workspace({
     { id: "ipam", nome: "IPAM", Icone: Network },
     { id: "cgnat", nome: "CGNAT", Icone: Router },
     { id: "financeiro", nome: "Financeiro", Icone: CircleDollarSign },
+    ...(perfil.papel === "admin"
+      ? [{ id: "usuarios", nome: "Usuários", Icone: ShieldCheck }]
+      : []),
   ];
   const titulo = {
     clientes: "Gestão de clientes",
@@ -39,6 +43,7 @@ export async function Workspace({
     ipam: "Infraestrutura e IPAM",
     financeiro: "Contratos e financeiro",
     cgnat: "CGNAT",
+    usuarios: "Usuários e acessos",
   }[area];
 
   return (

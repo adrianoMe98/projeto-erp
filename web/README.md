@@ -4,7 +4,8 @@ Esta é a base da reescrita. O Django continua na raiz; não há substituição 
 da instalação do homelab, importação dos dados antigos ou publicação do ambiente.
 
 Implementado: login por e-mail/senha com Supabase Auth, renovação de sessão em cookies,
-acesso pendente, saída da conta e lista, busca, paginação, criação e edição de clientes.
+acesso pendente, recuperação por e-mail, saída da conta e gestão de clientes. A área
+**Usuários** permite ao administrador convidar contas, vincular papéis e desativar o acesso.
 O cliente final tem somente consulta ao próprio cadastro. Operadores e administradores
 podem cadastrar e editar a carteira. Desative cadastros para preservá-los: a aplicação
 não permite exclusão.
@@ -100,14 +101,10 @@ Use somente o host em cada entrada, por exemplo `ERP_DEV_ORIGINS=192.168.1.20`.
 
 ## Banco e contas
 
-O schema está em `../supabase/migrations/20261111000000_base_erp.sql`. Aplique-o somente
-num projeto Supabase novo de desenvolvimento. Para um projeto hospedado, use o SQL
-Editor autenticado ou o fluxo oficial de migrations do Supabase após vincular o destino
-correto. Nenhuma migration foi aplicada remotamente por este código.
-
-No Supabase Auth, desative a inscrição pública e crie o usuário da equipe com e-mail
-confirmado. As telas do ERP não criam usuários nem definem privilégios. Depois de criar
-a conta, um administrador confiável vincula seu UUID no SQL Editor:
+As migrations em `../supabase/migrations/` evoluem o schema do ERP. Confira o
+destino de desenvolvimento antes de aplicá-las. Para iniciar a gestão de
+usuários, crie uma primeira conta confirmada no Supabase Auth e vincule o
+perfil administrativo com um acesso confiável ao banco.
 
 ```sql
 insert into public.perfis (id, nome, papel, cliente_id)
@@ -116,11 +113,12 @@ from auth.users
 where email = 'SEU-EMAIL-ADMINISTRATIVO';
 ```
 
-Para uma conta de cliente, crie a conta no Auth e um perfil com `papel = 'cliente'` e
-`cliente_id` apontando para o cadastro correto. Só faça isso após conferir o vínculo.
-Contas sem perfil não têm acesso aos cadastros. Os papéis não vêm de `user_metadata`,
-e o usuário comum não pode editar seu próprio papel. As políticas RLS são a proteção
-definitiva, inclusive para chamadas diretas à API.
+Administradores podem convidar contas e atribuir papéis pela tela **Usuários**.
+Para enviar convites, configure `ERP_AUTH_ADMIN_KEY` no servidor, com a chave de
+serviço do mesmo Supabase. Configure `ERP_ORIGEM_PUBLICA` com a origem
+canônica também definida em `auth.site_url`, permita a URL
+`/login/redefinir` dessa origem no Auth e configure o SMTP e os templates.
+Contas sem perfil ou com perfil desativado não acessam os dados do ERP.
 
 ## Supabase local
 
@@ -207,15 +205,17 @@ Validação local em 11/11/2026: build e TypeScript aprovados, 12 testes unitár
 configuração e três com Auth/API reais). O Django preservado também aprovou seus
 57 testes e 12 testes de manutenção. Não houve validação de um projeto hospedado.
 
-## Próximas etapas
+## Homologação
 
-1. Vincular o projeto Supabase escolhido e homologar acessos com a equipe.
-2. Migrar CGNAT e Pix simulado com testes de paridade.
-3. Homologar backup e restauração e preparar o plano explícito de importação.
+O [roteiro da homologação](../docs/HOMOLOGACAO_SUPABASE.md) reúne os cenários
+por módulo, a verificação de saúde, o ensaio de backup e restauração e a
+simulação de importação do legado.
 
-Recuperação de senha por e-mail, gestão de usuários pela interface, CGNAT,
-Pix e importação do legado seguem no plano. A passagem para produção exige
-homologação e um plano de migração dos dados, não apenas a publicação do frontend.
+Use `ERP_TEST_SUPABASE_WORKDIR` para selecionar um Supabase local de teste.
+Para exercitar os convites e a recuperação na suíte de integração, configure
+`ERP_TEST_MAILPIT_URL` com a URL local da caixa de e-mail de teste e permita no
+Auth o redirecionamento `http://127.0.0.1:3100/login/redefinir` (ou use a porta
+indicada em `PLAYWRIGHT_PORT`).
 
 ### Padrão visual
 

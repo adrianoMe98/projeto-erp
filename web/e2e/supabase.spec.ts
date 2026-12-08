@@ -19,6 +19,8 @@ const clients: string[] = [];
 const teamEmail = `team-${suffix}@example.test`;
 const customerEmail = `customer-${suffix}@example.test`;
 const otherCustomerEmail = `customer-other-${suffix}@example.test`;
+const operatorEmail = `operator-${suffix}@example.test`;
+const invitedEmail = `invite-${suffix}@example.test`;
 const pendingEmail = `pending-${suffix}@example.test`;
 const nomeModeloFinanceiro = "Consultoria " + randomUUID();
 const bucketContratos = "contratos-assinados";
@@ -49,6 +51,7 @@ test.beforeAll(async () => {
     [customerEmail, "cliente", clients[0]],
     [otherCustomerEmail, "cliente", clients[1]],
     [pendingEmail, null, null],
+    [operatorEmail, null, null],
   ] as const) {
     const { data, error } = await admin.auth.admin.createUser({
       email,
@@ -132,10 +135,10 @@ test.afterAll(async () => {
     if (modelos.error) throw modelos.error;
   }
 });
-async function login(page: Page, email: string) {
+async function login(page: Page, email: string, senha = password) {
   await page.goto("/login");
   await page.getByLabel("E-mail", { exact: true }).fill(email);
-  await page.getByLabel("Senha", { exact: true }).fill(password);
+  await page.getByLabel("Senha", { exact: true }).fill(senha);
   await page.getByRole("button", { name: /Entrar na plataforma/ }).click();
 }
 
@@ -1042,4 +1045,167 @@ test("equipe registra pagamento, gera minuta e entrega PDF privado ao cliente ce
   expect(acessoDireto.error).toBeTruthy();
   await outro.close();
   await cliente.close();
+});
+
+test("admin vincula e desativa o acesso, inclusive em uma sessão aberta", async ({
+  page,
+  browser,
+  request,
+}) => {
+  const health = await request.get("/health");
+  expect(health.status()).toBe(200);
+  expect(await health.json()).toEqual({
+    status: "ok",
+    database: "ok",
+    auth: "ok",
+  });
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto("/usuarios");
+  await page
+    .getByRole("searchbox", { name: "Buscar por nome ou e-mail" })
+    .fill(operatorEmail);
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  const conta = page.getByRole("row").filter({ hasText: operatorEmail });
+  await conta.getByRole("link", { name: "Vincular perfil" }).click();
+  await page
+    .getByLabel("Nome", { exact: true })
+    .fill("Operador de homologação");
+  await page.getByLabel("Papel", { exact: true }).selectOption("operador");
+  await page.getByRole("button", { name: "Salvar acesso" }).click();
+  await expect(page).toHaveURL(/\/usuarios$/);
+  const contexto = await browser.newContext();
+  try {
+    const operador = await contexto.newPage();
+    await login(operador, operatorEmail);
+    await expect(operador).toHaveURL(/\/clientes$/);
+    await operador.goto("/usuarios");
+    await expect(operador).toHaveURL(/\/clientes$/);
+    const api = await equipeApi(operatorEmail);
+    expect((await api.rpc("erp_usuarios")).error?.code).toBe("42501");
+    await page.goto("/usuarios?" + new URLSearchParams({ q: operatorEmail }));
+    await conta.getByRole("link", { name: "Editar acesso" }).click();
+    await page.getByLabel("Acesso ativo").uncheck();
+    await page.getByRole("button", { name: "Salvar acesso" }).click();
+    await expect(page).toHaveURL(/\/usuarios$/);
+    await operador.reload();
+    await expect(
+      operador.getByRole("heading", { name: "Acesso desativado" }),
+    ).toBeVisible();
+    const { data, error } = await api.from("clientes").select("id");
+    expect(error).toBeNull();
+    expect(data).toEqual([]);
+  } finally {
+    await contexto.close();
+  }
+});
+
+async function linkDoEmail(
+  mailpit: URL,
+  email: string,
+  tipo: "invite" | "recovery",
+) {
+  let id: string | undefined;
+  await expect
+    .poll(async () => {
+      const resposta = await fetch(new URL("/api/v1/messages", mailpit));
+      if (!resposta.ok) throw new Error("Mailpit de testes indisponível.");
+      const { messages } = (await resposta.json()) as {
+        messages: { ID: string; To: { Address: string }[]; Subject: string }[];
+      };
+      id = messages.find(
+        (mensagem) =>
+          mensagem.To.some(({ Address }) => Address === email) &&
+          mensagem.Subject ===
+            (tipo === "invite"
+              ? "Convite para acessar o ERP"
+              : "Recuperação de senha do ERP"),
+      )?.ID;
+      return Boolean(id);
+    })
+    .toBe(true);
+  const resposta = await fetch(new URL("/api/v1/message/" + id, mailpit));
+  if (!resposta.ok) throw new Error("Mensagem de teste indisponível.");
+  const campos = (await resposta.json()) as { HTML: string };
+  const link = campos.HTML.match(/href="([^"]+#token_hash=[^"]+)"/)?.[1];
+  if (!link) throw new Error("A mensagem de teste não contém o link esperado.");
+  return link.replaceAll("&amp;", "&");
+}
+
+async function definirSenha(page: Page, senha: string, confirmacao = senha) {
+  await page.locator('input[name="senha"]').fill(senha);
+  await page.locator('input[name="confirmacao"]').fill(confirmacao);
+  await page.getByRole("button", { name: "Salvar nova senha" }).click();
+}
+
+test("convite e recuperação por e-mail, com link de uso único", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const mailbox = process.env.ERP_TEST_MAILPIT_URL;
+  test.skip(
+    !mailbox,
+    "Defina ERP_TEST_MAILPIT_URL para o Mailpit do stack local.",
+  );
+  const mailpit = new URL(mailbox!);
+  if (!["127.0.0.1", "localhost"].includes(mailpit.hostname))
+    throw new Error("O Mailpit de teste precisa ser local.");
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto("/usuarios/novo");
+  await page.getByLabel("E-mail").fill(invitedEmail);
+  await page.getByLabel("Nome", { exact: true }).fill("Cliente convidado");
+  await page.getByLabel("Empresa", { exact: true }).selectOption(clients[0]);
+  await page.getByRole("button", { name: "Enviar convite" }).click();
+  await expect(page).toHaveURL(/\/usuarios$/);
+  const { data: convidado, error } = await admin
+    .from("perfis")
+    .select("id")
+    .eq("nome", "Cliente convidado")
+    .eq("cliente_id", clients[0])
+    .single();
+  if (error) throw error;
+  users.push(convidado.id);
+  const convite = await linkDoEmail(mailpit, invitedEmail, "invite");
+  expect(new URL(convite).origin).toBe(baseURL);
+  const contexto = await browser.newContext();
+  try {
+    const cliente = await contexto.newPage();
+    await cliente.goto(convite);
+    const inicial = randomBytes(24).toString("base64url");
+    await definirSenha(cliente, inicial, password);
+    await expect(cliente.locator("main").getByRole("alert")).toHaveText(
+      "As senhas precisam ser iguais.",
+    );
+    await definirSenha(cliente, inicial);
+    await expect(cliente).toHaveURL(/\/login\?senha=atualizada$/);
+    await login(cliente, invitedEmail, inicial);
+    await expect(cliente).toHaveURL(/\/clientes$/);
+    await cliente.getByRole("button", { name: /Sair/ }).click();
+    await expect(cliente).toHaveURL(/\/login$/);
+    await cliente.getByRole("link", { name: /Esqueci minha senha/ }).click();
+    await expect(cliente).toHaveURL(/\/login\/recuperar$/);
+    await cliente.waitForLoadState("networkidle");
+    await cliente.getByLabel("E-mail").fill(invitedEmail);
+    await cliente.getByRole("button", { name: "Enviar instruções" }).click();
+    await expect(cliente.getByRole("status")).toHaveText(
+      /Se o e-mail estiver cadastrado/,
+    );
+    const recuperacao = await linkDoEmail(mailpit, invitedEmail, "recovery");
+    expect(new URL(recuperacao).origin).toBe(baseURL);
+    const nova = randomBytes(24).toString("base64url");
+    await cliente.goto(recuperacao);
+    await definirSenha(cliente, nova);
+    await expect(cliente).toHaveURL(/\/login\?senha=atualizada$/);
+    await cliente.goto(recuperacao);
+    await definirSenha(cliente, inicial);
+    await expect(cliente.locator("main").getByRole("alert")).toHaveText(
+      /já foi usado/,
+    );
+    await login(cliente, invitedEmail, nova);
+    await expect(cliente).toHaveURL(/\/clientes$/);
+  } finally {
+    await contexto.close();
+  }
 });

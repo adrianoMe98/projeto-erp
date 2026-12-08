@@ -14,16 +14,20 @@ export default async function PendingAccess() {
   if (!user) redirect("/login");
   const { data: perfil, error } = await supabase
     .from("perfis")
-    .select("id")
+    .select("ativo")
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw new Error("Não foi possível consultar o acesso.");
-  if (perfil) redirect("/clientes");
+  if (perfil?.ativo) redirect("/clientes");
   return (
     <main className="center-card">
       <span className="pill">ACESSO PENDENTE</span>
-      <h1>Sua conta está criada.</h1>
-      <p>Peça ao administrador que vincule seu perfil antes de continuar.</p>
+      <h1>{perfil ? "Acesso desativado" : "Sua conta está criada."}</h1>
+      <p>
+        {perfil
+          ? "Procure a administração para reativar o acesso."
+          : "Peça ao administrador que vincule seu perfil antes de continuar."}
+      </p>
       <form action={logout}>
         <button>Sair da conta</button>
       </form>

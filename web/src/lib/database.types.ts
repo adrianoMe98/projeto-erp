@@ -35,7 +35,17 @@ export type Perfil = {
   id: string;
   nome: string;
   papel: Papel;
+  ativo: boolean;
   cliente_id: string | null;
+};
+export type UsuarioErp = {
+  id: string;
+  email: string;
+  nome: string | null;
+  papel: Papel | null;
+  cliente_id: string | null;
+  ativo: boolean | null;
+  total: number;
 };
 export type StatusChamado = "A" | "E" | "G" | "C" | "X";
 export type TipoEquipamento = "R" | "S" | "O" | "V";
@@ -91,7 +101,7 @@ export type Database = {
       };
       perfis: {
         Row: Perfil;
-        Insert: Perfil;
+        Insert: Omit<Perfil, "ativo"> & { ativo?: boolean };
         Update: Partial<Perfil>;
         Relationships: [];
       };
@@ -137,6 +147,25 @@ export type Database = {
       TabelasPix;
     Views: { [_ in never]: never };
     Functions: {
+      erp_usuarios: {
+        Args: {
+          p_busca?: string;
+          p_id?: string;
+          p_inicio?: number;
+          p_limite?: number;
+        };
+        Returns: UsuarioErp[];
+      };
+      erp_salvar_perfil: {
+        Args: {
+          p_id: string;
+          p_nome: string;
+          p_papel: Papel;
+          p_cliente?: string;
+          p_ativo?: boolean;
+        };
+        Returns: undefined;
+      };
       saldo_horas: {
         Args: { p_cliente_id: string; p_instante?: string };
         Returns: SaldoHoras[];

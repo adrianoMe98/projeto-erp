@@ -19,7 +19,11 @@ enabled = false
 [auth]
 enabled = true
 site_url = "http://127.0.0.1:3000"
-additional_redirect_urls = ["http://localhost:3000"]
+additional_redirect_urls = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3001/login/redefinir",
+  "http://localhost:3001/login/redefinir",
+]
 jwt_expiry = 3600
 enable_signup = false
 minimum_password_length = 10
@@ -27,6 +31,14 @@ minimum_password_length = 10
 [auth.email]
 enabled = true
 enable_confirmations = true
+
+[auth.email.template.recovery]
+subject = "Recuperação de senha do ERP"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.invite]
+subject = "Convite para acessar o ERP"
+content_path = "./supabase/templates/invite.html"
 
 [studio]
 enabled = false
