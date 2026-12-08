@@ -635,6 +635,141 @@ td small {
   margin-top: 8px;
   font-size: 13px;
 }
+.ipam-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ipam-filtros {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 22px 25px;
+}
+.ipam-filtros label {
+  min-width: 120px;
+}
+.ipam-filtros input[type="search"] {
+  min-width: 210px;
+}
+.ipam-prefixo {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ipam-prefixo a {
+  font-weight: 600;
+}
+.ipam-form,
+.ipam-campo,
+.ipam-secoes {
+  display: grid;
+  gap: 18px;
+}
+.ipam-campo {
+  gap: 7px;
+}
+.ipam-form textarea {
+  resize: vertical;
+}
+.ipam-texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ipam-metricas,
+.ipam-definicoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.ipam-metricas > div {
+  flex: 1 1 140px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 15px;
+}
+.ipam-metricas dt,
+.ipam-definicoes dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ipam-metricas dd,
+.ipam-definicoes dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ipam-definicoes > div {
+  flex: 0 1 145px;
+}
+.ipam-mapa,
+.ipam-legenda {
+  list-style: none;
+  padding: 0;
+}
+.ipam-mapa {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16px, 1fr));
+  gap: 4px;
+}
+.ipam-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.ipam-mapa li,
+.ipam-legenda i {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: inline-block;
+}
+.ipam-mapa li {
+  height: 17px;
+}
+.ipam-legenda i {
+  width: 12px;
+  height: 12px;
+  margin-inline-end: 6px;
+}
+.ipam-mapa [data-estado="A"],
+.ipam-legenda [data-estado="A"] {
+  background: #368665;
+}
+.ipam-mapa [data-estado="R"],
+.ipam-legenda [data-estado="R"] {
+  background: #c38b2e;
+}
+.ipam-mapa [data-estado="D"],
+.ipam-legenda [data-estado="D"] {
+  background: #896b6b;
+}
+.ipam-mapa [data-estado="S"],
+.ipam-legenda [data-estado="S"] {
+  background: #527aab;
+}
+.ipam-mapa [data-estado="X"],
+.ipam-legenda [data-estado="X"] {
+  background: #556066;
+}
+.ipam-previa {
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.ipam-previa ul {
+  columns: 10rem auto;
+}
+.ipam-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 20px;
+}
 .center-card {
   max-width: 600px;
   margin: 12vh auto;

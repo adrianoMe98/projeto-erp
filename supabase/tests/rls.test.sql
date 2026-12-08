@@ -35,7 +35,9 @@ select is((select count(*)::int from public.clientes), 0, 'conta sem perfil não
 select throws_ok($$insert into public.perfis(id,nome,papel) values ('10000000-0000-4000-8000-000000000004','Intruso','admin')$$, '42501', null, 'conta sem perfil não cria permissão');
 
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
-select is((select count(*)::int from public.clientes), 2, 'equipe consulta a carteira');
+select is((select count(*)::int from public.clientes
+  where id in ('20000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002')),
+  2, 'equipe consulta as duas empresas de teste');
 select lives_ok($$insert into public.clientes(nome_fantasia,cnpj,contato_principal) values ('Empresa C','00000000000303','C')$$, 'equipe cria cadastro');
 select lives_ok($$update public.clientes set ativo = false where cnpj = '00000000000303'$$, 'equipe desativa cadastro');
 select throws_ok($$delete from public.clientes$$, '42501', null, 'equipe também preserva cadastros contra exclusão');

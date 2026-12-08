@@ -1,0 +1,144 @@
+export type StatusSubrede = "A" | "C" | "R" | "D";
+export type StatusEndereco = Exclude<StatusSubrede, "C">;
+
+type InventarioBase = { id: string; cliente_id: string; nome: string };
+export type SecaoIpam = InventarioBase & { descricao: string; ordem: number };
+export type Vrf = InventarioBase & {
+  descricao: string;
+  route_distinguisher: string;
+};
+export type Vlan = InventarioBase & {
+  numero: number;
+  equipamento_id: string | null;
+  interface: string;
+};
+
+export type DadosSubrede = {
+  cliente_id: string;
+  secao_id: string | null;
+  vrf_id: string | null;
+  rede_pai_id: string | null;
+  prefixo: string;
+  descricao: string;
+  status: StatusSubrede;
+  gateway: string | null;
+  vlan_id: string | null;
+  equipamento_id: string | null;
+  interface: string;
+  localizacao: string;
+  observacoes: string;
+};
+export type Subrede = DadosSubrede & { id: string };
+
+export type DadosEndereco = {
+  endereco: string;
+  hostname: string;
+  descricao: string;
+  status: StatusEndereco;
+  mac_address: string | null;
+  responsavel: string;
+  observacoes: string;
+};
+export type EnderecoIp = DadosEndereco & {
+  id: string;
+  cliente_id: string;
+  subrede_id: string;
+};
+export type EntradaHistoricoIpam = {
+  id: string;
+  cliente_id: string;
+  subrede_id: string;
+  usuario_id: string | null;
+  acao: "CREATE" | "UPDATE" | "SPLIT";
+  objeto_tipo: "subrede" | "endereco";
+  objeto_id: string;
+  resumo: string;
+  detalhes: {
+    prefixos?: string[];
+    prefixo?: string;
+    endereco?: string;
+    status?: string;
+  };
+  criado_em: string;
+};
+export type UtilizacaoIpam = {
+  total: string;
+  utilizaveis: string;
+  em_uso: number;
+  ocupados: string;
+  livres: string;
+  proximo_ip: string | null;
+};
+export type CelulaIpam = {
+  endereco: string;
+  estado: StatusEndereco | "S" | "X" | "L";
+  rotulo: string;
+};
+export type LinhaIpam = Pick<
+  Subrede,
+  "id" | "cliente_id" | "prefixo" | "descricao" | "status"
+> & {
+  cliente: string;
+  secao: string | null;
+  vrf: string | null;
+  nivel: number;
+};
+export type FiltroIpam = {
+  p_busca?: string;
+  p_cliente?: string;
+  p_secao?: string;
+  p_vrf?: string;
+  p_vrf_padrao?: boolean;
+  p_familia?: number;
+  p_status?: StatusSubrede;
+};
+
+type TabelaInventario<Row extends InventarioBase> = {
+  Row: Row;
+  Insert: Omit<Row, "id">;
+  Update: Partial<Omit<Row, "id" | "cliente_id">>;
+  Relationships: [];
+};
+type TabelaConsulta<Row> = {
+  Row: Row;
+  Insert: never;
+  Update: never;
+  Relationships: [];
+};
+export type TabelasIpam = {
+  secoes_ipam: TabelaInventario<SecaoIpam>;
+  vrfs: TabelaInventario<Vrf>;
+  vlans: TabelaInventario<Vlan>;
+  subredes: TabelaConsulta<Subrede>;
+  enderecos_ip: TabelaConsulta<EnderecoIp>;
+  historico_ipam: TabelaConsulta<EntradaHistoricoIpam>;
+};
+type ArgsDivisao = { p_id: string; p_mascara: number; p_quantidade: number };
+export type FuncoesIpam = {
+  ipam_listar: { Args: FiltroIpam; Returns: LinhaIpam[] };
+  ipam_utilizacao: { Args: { p_id: string }; Returns: UtilizacaoIpam[] };
+  ipam_mapa: { Args: { p_id: string }; Returns: CelulaIpam[] };
+  ipam_previa: { Args: ArgsDivisao; Returns: string[] };
+  ipam_subdividir: {
+    Args: ArgsDivisao & { p_descricao?: string };
+    Returns: string[];
+  };
+  ipam_salvar_subrede: {
+    Args: { p_dados: DadosSubrede; p_id?: string };
+    Returns: string;
+  };
+  ipam_salvar_endereco: {
+    Args: { p_subrede: string; p_dados: DadosEndereco; p_id?: string };
+    Returns: string;
+  };
+  ipam_vlan_lote: {
+    Args: {
+      p_cliente: string;
+      p_inicio: number;
+      p_fim: number;
+      p_nome: string;
+      p_equipamento?: string;
+    };
+    Returns: number;
+  };
+};

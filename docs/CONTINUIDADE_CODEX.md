@@ -37,6 +37,23 @@ do stack novo devem produzir suas próprias evidências. Importação CSV/XLSX, 
 pools DHCP, permissões finas e PSP Pix real eram propostas de evolução. Importação de dados
 reais e corte para produção terão validação e destino próprios.
 
+### IPAM no Supabase
+
+A navegação organiza o IPAM por cliente, seção, VRF, bloco e endereço. O catálogo
+inclui equipamentos, VLANs e geração em lote. A referência de fluxo para a organização,
+a busca e os indicadores de espaço foi a lista de funcionalidades do phpIPAM.
+[Funcionalidades do phpIPAM](https://phpipam.net/documents/features/)
+
+As migrations `20261207210000` e `20261207210100` reutilizam as tabelas de clientes,
+perfis e equipamentos da base. O PostgreSQL valida hierarquia e vínculos, calcula as
+faixas IPv4/IPv6 com precisão inteira e registra a subdivisão na mesma transação que
+cria os blocos. O indicador de ocupação inclui IPs desativados para corresponder à
+sugestão de espaço livre. A contagem de IPs em uso direto continua excluindo desativados.
+
+O Helpdesk mantém o instante de início e os apontamentos no banco. A correção de
+exibição inicializa o cronômetro no servidor, avança por tempo monotônico no navegador
+e usa `ERP_DEV_ORIGINS` para os endereços de desenvolvimento pela rede da VM.
+
 ## Base importada
 
 O desenvolvimento parte do pacote `projeto-erp-v1.3.0-dev.3.tar.gz`, SHA-256

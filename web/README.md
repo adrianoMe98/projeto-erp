@@ -15,6 +15,12 @@ edita chamados, vincula equipamentos da empresa, registra horas manuais e consul
 apontamentos. O cronômetro inicia em **Em andamento**, acumula ao sair desse estado e
 converte o total em um apontamento ao concluir. Cancelar descarta o tempo em aberto.
 
+Em **IPAM**, a equipe cadastra equipamentos, VLANs, seções e VRFs por cliente.
+Crie um bloco raiz e abra seu detalhe para cadastrar filhos, conferir a prévia de
+subdivisão e alocar blocos IPv4 ou IPv6. O detalhe exibe ocupação, mapa, histórico
+e o próximo IP livre. O endereço sugerido pode ser usado no formulário de cadastro.
+Clientes consultam as redes e os endereços da própria empresa em modo de leitura.
+
 ## Instalar e executar
 
 Node.js 22 ou superior (validado com Node 24). Na pasta `web`:
@@ -82,7 +88,7 @@ nesta etapa. As credenciais geradas pelo CLI são exclusivamente locais. Consult
 Não execute `db reset`, `db push` ou comandos com `--linked` contra um banco existente
 para tentar resolver falhas. Os testes SQL usam transações revertidas.
 
-Para atualizar a base local existente com Helpdesk, confirme o destino e aplique as
+Para atualizar a base local existente com Helpdesk e IPAM, confirme o destino e aplique as
 migrations pendentes na raiz do repositório:
 
 ```sh
@@ -94,6 +100,13 @@ A migration de Helpdesk acrescenta a franquia de 10 h aos cadastros existentes e
 cria chamados, apontamentos e o cadastro de equipamentos usado para os vínculos.
 A equipe pode editar a franquia na ficha do cliente. As notas dos apontamentos são
 acessíveis à equipe, e o saldo exibido inclui todos os lançamentos do mês de cada empresa.
+
+O IPAM reutiliza o cadastro de equipamentos do Helpdesk e acrescenta VLANs, seções,
+VRFs, blocos `cidr`, endereços `inet` e histórico. A VRF vazia representa a tabela
+padrão. Blocos filhos compartilham cliente, seção e VRF com o pai. Endereços desativados
+continuam ocupando espaço até serem reutilizados pelo próprio cadastro. O mapa exibe
+blocos de até 1.024 endereços e a subdivisão gera até 256 blocos por operação. O lote
+de VLANs aceita até 512 números, preservando as VLANs que já existem.
 
 ## Validação
 
@@ -111,8 +124,9 @@ Para rodar o build de validação com o servidor de desenvolvimento ativo, use
 `ERP_NEXT_VALIDATION=1 npm run check`.
 As políticas RLS são validadas por `supabase test db`, com usuários distintos.
 
-Para validar login, clientes, Helpdesk, isolamento e a conclusão concorrente de
-chamados com Supabase real local, execute após subir o stack e aplicar as migrations:
+Para validar login, clientes, Helpdesk, IPAM e isolamento com Supabase real local,
+execute após subir o stack e aplicar as migrations. A suíte também testa duas conclusões
+concorrentes de um chamado e duas alocações simultâneas no mesmo bloco:
 
 ```sh
 CHROMIUM_PATH=/usr/bin/chromium npm run test:integration
@@ -137,10 +151,9 @@ configuração e três com Auth/API reais). O Django preservado também aprovou 
 ## Próximas etapas
 
 1. Vincular o projeto Supabase escolhido e homologar acessos com a equipe.
-2. Migrar IPAM com tipos nativos `cidr`/`inet`, VRFs, hierarquia, alocação transacional
-   e as regras de isolamento já existentes no Django.
-3. Migrar contratos e financeiro, com testes e plano explícito de importação.
-4. Preparar Storage privado para anexos, com políticas por cliente e URLs assinadas.
+2. Migrar contratos e financeiro, incluindo Storage privado para anexos.
+3. Migrar CGNAT e Pix simulado com testes de paridade.
+4. Homologar backup e restauração e preparar o plano explícito de importação.
 
 Storage, recuperação de senha por e-mail, gestão de usuários pela interface, CGNAT,
 Pix e importação do legado ainda não foram reescritos. A passagem para produção exige
