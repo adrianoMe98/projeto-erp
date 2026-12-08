@@ -54,6 +54,21 @@ O Helpdesk mantém o instante de início e os apontamentos no banco. A correçã
 exibição inicializa o cronômetro no servidor, avança por tempo monotônico no navegador
 e usa `ERP_DEV_ORIGINS` para os endereços de desenvolvimento pela rede da VM.
 
+### Contratos e financeiro no Supabase
+
+A migration `20261207230000` reaproveita clientes e perfis para registrar mensalidades,
+lançamentos e contratos. Valores financeiros ficam em `numeric(10,2)`. A baixa exige
+data de pagamento, e a vigência padrão de um ano trata o aniversário bissexto.
+
+A biblioteca de modelos, as notas financeiras e o cadastro do representante são
+acessíveis à equipe. A minuta recebe os campos permitidos que o texto efetivamente
+referencia e pode ser impressa em A4. O cliente consulta pagamentos e contratos próprios
+e ativos, com a minuta dos contratos ainda sem PDF assinado.
+
+O servidor valida cada PDF antes do envio. O bucket aplica também o limite de 10 MB
+e o tipo de arquivo. A política de leitura acompanha o vínculo atual do documento
+com o contrato. [Controle de acesso do Supabase Storage](https://supabase.com/docs/guides/storage/security/access-control)
+
 ## Base importada
 
 O desenvolvimento parte do pacote `projeto-erp-v1.3.0-dev.3.tar.gz`, SHA-256

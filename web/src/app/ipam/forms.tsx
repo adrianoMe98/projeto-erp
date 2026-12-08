@@ -29,7 +29,13 @@ export function Selecionar({
   return (
     <div className="ipam-campo">
       <label htmlFor={id}>{rotulo}</label>
-      <select id={id} name={nome} defaultValue={valor ?? ""} required={!vazia}>
+      <select
+        id={id}
+        key={valor ?? ""}
+        name={nome}
+        defaultValue={valor ?? ""}
+        required={!vazia}
+      >
         {vazia && <option value="">{vazia}</option>}
         {opcoes.map((item) => (
           <option key={item.id} value={item.id}>

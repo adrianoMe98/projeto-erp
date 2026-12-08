@@ -4,6 +4,12 @@ import type {
   StatusSubrede,
   TabelasIpam,
 } from "./ipam.types";
+import type {
+  FormaPagamento,
+  FuncoesFinanceiro,
+  StatusPagamento,
+  TabelasFinanceiro,
+} from "./financeiro.types";
 
 export type Papel = "admin" | "operador" | "cliente";
 export type Cliente = {
@@ -123,20 +129,24 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
-    } & TabelasIpam;
+    } & TabelasIpam &
+      TabelasFinanceiro;
     Views: { [_ in never]: never };
     Functions: {
       saldo_horas: {
         Args: { p_cliente_id: string; p_instante?: string };
         Returns: SaldoHoras[];
       };
-    } & FuncoesIpam;
+    } & FuncoesIpam &
+      FuncoesFinanceiro;
     Enums: {
       papel_erp: Papel;
       status_chamado: StatusChamado;
       tipo_equipamento: TipoEquipamento;
       status_subrede: StatusSubrede;
       status_endereco: StatusEndereco;
+      forma_pagamento: FormaPagamento;
+      status_pagamento: StatusPagamento;
     };
     CompositeTypes: { [_ in never]: never };
   };

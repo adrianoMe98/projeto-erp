@@ -27,12 +27,17 @@ export default async function EditarCliente({
             Mantenha as informações da sua carteira atualizadas.
           </p>
         </div>
-        <Link
-          className="button secondary"
-          href={"/chamados/novo?cliente=" + cliente.id}
-        >
-          Abrir chamado
-        </Link>
+        <div className="financeiro-acoes">
+          <Link
+            className="button secondary"
+            href={"/chamados/novo?cliente=" + cliente.id}
+          >
+            Abrir chamado
+          </Link>
+          <Link className="button secondary" href={"/financeiro/" + cliente.id}>
+            Contratos e financeiro
+          </Link>
+        </div>
       </div>
       <ClienteForm cliente={cliente} />
     </>

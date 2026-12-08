@@ -21,6 +21,17 @@ subdivisão e alocar blocos IPv4 ou IPv6. O detalhe exibe ocupação, mapa, hist
 e o próximo IP livre. O endereço sugerido pode ser usado no formulário de cadastro.
 Clientes consultam as redes e os endereços da própria empresa em modo de leitura.
 
+Em **Financeiro**, a equipe cadastra mensalidade, dia de vencimento e forma de
+pagamento por cliente. Os lançamentos registram valor, referência, vencimento, estado
+e data de pagamento. Use **Modelos de contrato** para criar a minuta com as variáveis
+exibidas no formulário. A vigência padrão é de um ano, com ajuste de 29 de fevereiro
+para 28 de fevereiro no ano seguinte.
+
+A equipe imprime a minuta em A4 e anexa o PDF assinado pelo cadastro do contrato.
+O portal do cliente mostra seu perfil financeiro, pagamentos e contratos ativos.
+A minuta fica disponível para contratos ainda sem PDF assinado. Os modelos podem
+usar os dados contratuais do representante para preencher os campos pertinentes.
+
 ## Instalar e executar
 
 Node.js 22 ou superior (validado com Node 24). Na pasta `web`:
@@ -39,9 +50,13 @@ NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=SUA-CHAVE-PUBLICA
 ```
 
-Nenhuma chave privilegiada (`service_role` ou `sb_secret_…`) é necessária no aplicativo.
-Não coloque essas chaves em variáveis `NEXT_PUBLIC_*`. Sem configuração, o aplicativo
-exibe o estado de preparação; não simula autenticação nem inventa cadastros.
+Use somente a chave pública nas variáveis `NEXT_PUBLIC_*`. Sem configuração, o aplicativo
+exibe o estado de preparação.
+
+Para anexar PDFs, configure `ERP_CONTRATOS_UPLOAD_KEY` em `.env.local` no servidor,
+com a chave `service_role` do mesmo projeto Supabase. O servidor usa essa credencial
+após autenticar a equipe e validar o limite de 10 MB e a assinatura do PDF.
+Os downloads usam a sessão de quem acessa e respeitam as políticas do bucket privado.
 
 Na VM que usa a porta 3001, inicie o frontend com `npm run dev -- --port 3001`.
 Para acessar o servidor de desenvolvimento pela rede, defina `ERP_DEV_ORIGINS`
@@ -82,13 +97,12 @@ web/node_modules/.bin/supabase test db
 ```
 
 O projeto local chama-se `erp-rewrite`, com API na porta 54321 e PostgreSQL na 54322.
-Auth, banco e API são necessários; Studio, Storage e Realtime estão desabilitados
-nesta etapa. As credenciais geradas pelo CLI são exclusivamente locais. Consulte
+Auth, banco, API e Storage são necessários. As credenciais geradas pelo CLI são exclusivamente locais. Consulte
 `supabase status` sem copiar as chaves privilegiadas para o frontend ou para o Git.
 Não execute `db reset`, `db push` ou comandos com `--linked` contra um banco existente
 para tentar resolver falhas. Os testes SQL usam transações revertidas.
 
-Para atualizar a base local existente com Helpdesk e IPAM, confirme o destino e aplique as
+Para atualizar a base local existente, confirme o destino e aplique as
 migrations pendentes na raiz do repositório:
 
 ```sh
@@ -108,6 +122,16 @@ continuam ocupando espaço até serem reutilizados pelo próprio cadastro. O map
 blocos de até 1.024 endereços e a subdivisão gera até 256 blocos por operação. O lote
 de VLANs aceita até 512 números, preservando as VLANs que já existem.
 
+Se a instalação local ainda estava com o Storage desativado, reinicie o stack uma
+vez com o `config.toml` atualizado para inicializar as tabelas de Storage. O comando
+de parada abaixo preserva os volumes locais. A migration de contratos cria o bucket
+privado `contratos-assinados` e as permissões de leitura do arquivo vigente.
+
+```sh
+web/node_modules/.bin/supabase stop --project-id erp-rewrite
+web/node_modules/.bin/supabase start
+```
+
 ## Validação
 
 ```sh
@@ -124,7 +148,7 @@ Para rodar o build de validação com o servidor de desenvolvimento ativo, use
 `ERP_NEXT_VALIDATION=1 npm run check`.
 As políticas RLS são validadas por `supabase test db`, com usuários distintos.
 
-Para validar login, clientes, Helpdesk, IPAM e isolamento com Supabase real local,
+Para validar login, clientes, Helpdesk, IPAM, contratos, financeiro e isolamento com Supabase real local,
 execute após subir o stack e aplicar as migrations. A suíte também testa duas conclusões
 concorrentes de um chamado e duas alocações simultâneas no mesmo bloco:
 
@@ -151,10 +175,9 @@ configuração e três com Auth/API reais). O Django preservado também aprovou 
 ## Próximas etapas
 
 1. Vincular o projeto Supabase escolhido e homologar acessos com a equipe.
-2. Migrar contratos e financeiro, incluindo Storage privado para anexos.
-3. Migrar CGNAT e Pix simulado com testes de paridade.
-4. Homologar backup e restauração e preparar o plano explícito de importação.
+2. Migrar CGNAT e Pix simulado com testes de paridade.
+3. Homologar backup e restauração e preparar o plano explícito de importação.
 
-Storage, recuperação de senha por e-mail, gestão de usuários pela interface, CGNAT,
-Pix e importação do legado ainda não foram reescritos. A passagem para produção exige
+Recuperação de senha por e-mail, gestão de usuários pela interface, CGNAT,
+Pix e importação do legado seguem no plano. A passagem para produção exige
 homologação e um plano de migração dos dados, não apenas a publicação do frontend.

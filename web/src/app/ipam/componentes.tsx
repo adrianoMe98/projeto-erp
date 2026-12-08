@@ -33,16 +33,18 @@ export function EscolherCliente({
   cliente,
   acao,
   tipo,
+  mensagemVazia = "Cadastre um cliente para organizar o inventário e os blocos IP.",
 }: {
   clientes: Pick<Cliente, "id" | "nome_fantasia">[];
   cliente?: string;
   acao: string;
   tipo?: string;
+  mensagemVazia?: string;
 }) {
   if (!clientes.length)
     return (
       <section className="form-card">
-        <p>Cadastre um cliente para organizar o inventário e os blocos IP.</p>
+        <p>{mensagemVazia}</p>
         <Link href="/clientes/novo">Novo cliente</Link>
       </section>
     );

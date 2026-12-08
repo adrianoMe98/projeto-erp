@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { limitePdf } from "../src/lib/financeiro";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 if (!url || !["localhost", "127.0.0.1"].includes(new URL(url).hostname))
@@ -16,6 +17,8 @@ const teamEmail = `team-${suffix}@example.test`;
 const customerEmail = `customer-${suffix}@example.test`;
 const otherCustomerEmail = `customer-other-${suffix}@example.test`;
 const pendingEmail = `pending-${suffix}@example.test`;
+const nomeModeloFinanceiro = "Consultoria " + randomUUID();
+const bucketContratos = "contratos-assinados";
 const companyA = `Empresa A ${suffix}`;
 const companyB = `Empresa B ${suffix}`;
 function cnpj() {
@@ -62,6 +65,23 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   for (const id of users) await admin.auth.admin.deleteUser(id);
   if (clients.length) {
+    const contratos = await admin
+      .from("contratos")
+      .select("id,cliente_id")
+      .in("cliente_id", clients);
+    if (contratos.error) throw contratos.error;
+    for (const contrato of contratos.data) {
+      const pasta = contrato.cliente_id + "/" + contrato.id;
+      const bucket = admin.storage.from(bucketContratos);
+      const arquivos = await bucket.list(pasta);
+      if (arquivos.error) throw arquivos.error;
+      if (arquivos.data.length) {
+        const removidos = await bucket.remove(
+          arquivos.data.map(({ name }) => pasta + "/" + name),
+        );
+        if (removidos.error) throw removidos.error;
+      }
+    }
     for (const tabela of [
       "historico_ipam",
       "enderecos_ip",
@@ -71,6 +91,10 @@ test.afterAll(async () => {
       "vrfs",
       "chamados",
       "equipamentos",
+      "contratos",
+      "pagamentos",
+      "financeiro_clientes",
+      "dados_contratuais",
     ]) {
       const resultado = await admin
         .from(tabela)
@@ -80,6 +104,11 @@ test.afterAll(async () => {
     }
     const { error } = await admin.from("clientes").delete().in("id", clients);
     if (error) throw error;
+    const modelos = await admin
+      .from("modelos_contrato")
+      .delete()
+      .eq("nome", nomeModeloFinanceiro);
+    if (modelos.error) throw modelos.error;
   }
 });
 async function login(page: Page, email: string) {
@@ -89,7 +118,7 @@ async function login(page: Page, email: string) {
   await page.getByRole("button", { name: /Entrar na plataforma/ }).click();
 }
 
-async function equipeApi() {
+async function equipeApi(email = teamEmail) {
   const equipe = createClient(
     url,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -98,7 +127,7 @@ async function equipeApi() {
     },
   );
   const sessao = await equipe.auth.signInWithPassword({
-    email: teamEmail,
+    email,
     password,
   });
   if (sessao.error) throw sessao.error;
@@ -415,4 +444,164 @@ test("alocações concorrentes usam blocos distintos e preservam o histórico no
     .eq("acao", "SPLIT");
   if (historico.error) throw historico.error;
   expect(historico.data).toHaveLength(2);
+});
+
+test("equipe registra pagamento, gera minuta e entrega PDF privado ao cliente certo", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const base = "/financeiro/" + clients[0];
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto(base);
+  await page
+    .getByRole("link", { name: "Editar perfil e dados contratuais" })
+    .click();
+  await page.getByLabel("Mensalidade (R$)").fill("1.234,56");
+  await page.getByLabel("Dia de vencimento").fill("31");
+  await page.getByLabel("Forma de pagamento").selectOption("BOL");
+  await page.getByLabel("Observações internas").fill("Nota interna de teste");
+  await page.getByRole("button", { name: "Salvar perfil financeiro" }).click();
+  await expect(page.getByText(/1\.234,56/)).toBeVisible();
+  await page
+    .getByRole("link", { name: "Editar perfil e dados contratuais" })
+    .click();
+  await page.getByLabel("Endereço da sede").fill("Endereço de teste 100");
+  await page.getByLabel("CPF", { exact: true }).fill("CPF de teste");
+  await page.getByRole("button", { name: "Salvar dados contratuais" }).click();
+  await expect(page).toHaveURL(new RegExp(base + "$"));
+
+  await page.getByRole("link", { name: "+ Novo lançamento" }).click();
+  await page.getByLabel("Referência").fill("Março/2028");
+  await page.getByLabel("Valor (R$)").fill("1.234,56");
+  await page.getByLabel("Data de vencimento").fill("2028-03-31");
+  await page.getByLabel("Estado", { exact: true }).selectOption("P");
+  await page.getByRole("button", { name: "Salvar lançamento" }).click();
+  await expect(page.getByText(/Informe a data de pagamento/)).toBeVisible();
+  await expect(page.getByLabel("Estado", { exact: true })).toHaveValue("P");
+  await page.getByLabel("Data do pagamento").fill("2028-03-29");
+  await page.getByRole("button", { name: "Salvar lançamento" }).click();
+  await expect(page.getByRole("cell", { name: "29/03/2028" })).toBeVisible();
+
+  await page
+    .getByRole("link", { name: "Modelos de contrato", exact: true })
+    .click();
+  await page.getByLabel("Nome do modelo").fill(nomeModeloFinanceiro);
+  await page
+    .getByLabel("Texto do modelo")
+    .fill(
+      "<p>Contratante <strong>{{ cliente.nome_fantasia }}</strong></p>" +
+        "<p>CPF {{ cliente.cpf }}</p><p>Mensalidade R$ {{ financeiro.valor_mensalidade }}</p>" +
+        "<p>Vigência até {{ contrato.data_vencimento }}</p>",
+    );
+  await page.getByRole("button", { name: "Salvar modelo" }).click();
+  await expect(
+    page.getByRole("cell", { name: nomeModeloFinanceiro }),
+  ).toBeVisible();
+  await page.goto(base);
+  await page.getByRole("link", { name: "+ Novo contrato" }).click();
+  await page
+    .getByLabel("Modelo de contrato")
+    .selectOption({ label: nomeModeloFinanceiro });
+  await page.getByLabel("Data de início").fill("2028-02-29");
+  await page.getByRole("button", { name: "Salvar contrato" }).click();
+  await expect(
+    page.getByText("Contrato salvo.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Data de vencimento")).toHaveValue("2029-02-28");
+  const editor = page.url();
+  await page.getByRole("link", { name: "Visualizar minuta" }).click();
+  const documento = page.getByRole("article", { name: "Texto da minuta" });
+  await expect(documento.getByText("Vigência até 28/02/2029")).toBeVisible();
+  await expect(documento.getByText(companyA, { exact: true })).toBeVisible();
+  await expect(
+    documento.getByText("CPF CPF de teste", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    documento.getByText("Mensalidade R$ 1234,56", { exact: true }),
+  ).toBeVisible();
+  const minuta = page.url();
+  const folha = await page.pdf({ preferCSSPageSize: true });
+  expect(folha.subarray(0, 5).toString()).toBe("%PDF-");
+  const inicioRodape = folha.lastIndexOf("startxref");
+  expect(inicioRodape).toBeGreaterThan(0);
+  // Insere comentários após a tabela de referências para testar o limite sem mudar seus offsets.
+  const espaco = Buffer.alloc(limitePdf - folha.length, " ");
+  for (let i = 0; i < espaco.length; i += 128) {
+    espaco[i] = 0x25;
+    espaco[Math.min(i + 127, espaco.length - 1)] = 0x0a;
+  }
+  const pdf = Buffer.concat([
+    folha.subarray(0, inicioRodape),
+    espaco,
+    folha.subarray(inicioRodape),
+  ]);
+
+  const cliente = await browser.newPage();
+  await login(cliente, customerEmail);
+  await expect(cliente).toHaveURL(/\/clientes$/);
+  await cliente.goto(base);
+  await expect(cliente.getByRole("cell", { name: "Março/2028" })).toBeVisible();
+  await expect(cliente.getByText("Nota interna de teste")).toHaveCount(0);
+  await cliente.getByRole("link", { name: "Ler minuta" }).click();
+  await expect(
+    cliente.getByRole("article").getByText("CPF CPF de teste", { exact: true }),
+  ).toBeVisible();
+
+  await page.goto(editor);
+  const arquivo = page.getByLabel("PDF assinado (até 10 MB)");
+  await arquivo.setInputFiles({
+    name: "falso.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("<html>arquivo inválido</html>"),
+  });
+  await page.getByRole("button", { name: "Anexar PDF" }).click();
+  await expect(page.getByText(/assinatura PDF válida/)).toBeVisible();
+  await arquivo.setInputFiles({
+    name: "assinatura-contrato.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
+  await page.getByRole("button", { name: "Anexar PDF" }).click();
+  await expect(
+    page.getByText("PDF assinado anexado.", { exact: true }),
+  ).toBeVisible({ timeout: 30_000 });
+
+  await cliente.goto(base);
+  const link = cliente.getByRole("link", { name: "Baixar PDF assinado" });
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
+  if (!href) throw new Error("O PDF deve ter uma rota de download.");
+  const pdfUrl = new URL(href, cliente.url()).href;
+  const download = await cliente.request.get(pdfUrl);
+  expect(download.status()).toBe(200);
+  expect(download.headers()["content-type"]).toBe("application/pdf");
+  expect(download.headers()["content-disposition"]).toContain(
+    "assinatura-contrato.pdf",
+  );
+  expect((await download.body()).equals(pdf)).toBe(true);
+  await expect(cliente.getByRole("link", { name: "Ler minuta" })).toHaveCount(
+    0,
+  );
+  await cliente.goto(minuta);
+  await expect(cliente.getByRole("heading", { name: "404" })).toBeVisible();
+
+  const outro = await browser.newPage();
+  await login(outro, otherCustomerEmail);
+  await expect(outro).toHaveURL(/\/clientes$/);
+  expect((await outro.request.get(pdfUrl)).status()).toBe(404);
+  const registro = await admin
+    .from("contratos")
+    .select("arquivo_pdf")
+    .eq("cliente_id", clients[0])
+    .single();
+  if (registro.error) throw registro.error;
+  const apiOutro = await equipeApi(otherCustomerEmail);
+  const acessoDireto = await apiOutro.storage
+    .from(bucketContratos)
+    .download(registro.data.arquivo_pdf);
+  expect(acessoDireto.error).toBeTruthy();
+  await outro.close();
+  await cliente.close();
 });
