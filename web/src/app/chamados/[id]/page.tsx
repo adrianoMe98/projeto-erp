@@ -49,6 +49,10 @@ export default async function DetalheChamado({
   ]);
   if (saldo.error || equipamentos?.error || apontamentos?.error)
     throw new Error("Não foi possível consultar os dados do chamado.");
+  const inicio = chamado.hora_inicio_cronometro;
+  const tempoInicial =
+    chamado.tempo_acumulado_segundos * 1000 +
+    (inicio ? Math.max(0, Date.now() - Date.parse(inicio)) : 0);
   return (
     <>
       <div className="page-heading">
@@ -70,8 +74,9 @@ export default async function DetalheChamado({
       {staff ? (
         <div className="helpdesk-detalhe">
           <Cronometro
-            acumulado={chamado.tempo_acumulado_segundos}
-            inicio={chamado.hora_inicio_cronometro}
+            key={inicio ?? chamado.status}
+            tempoInicial={tempoInicial}
+            rodando={inicio !== null}
             status={chamado.status}
           />
           <ChamadoForm

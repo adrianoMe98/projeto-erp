@@ -5,31 +5,30 @@ import { formatoCronometro } from "@/lib/chamados";
 import type { StatusChamado } from "@/lib/database.types";
 
 export function Cronometro({
-  acumulado,
-  inicio,
+  tempoInicial,
+  rodando,
   status,
 }: {
-  acumulado: number;
-  inicio: string | null;
+  tempoInicial: number;
+  rodando: boolean;
   status: StatusChamado;
 }) {
-  const [total, setTotal] = useState(acumulado);
+  const segundosIniciais = Math.floor(tempoInicial / 1000);
+  const [total, setTotal] = useState(segundosIniciais);
   useEffect(() => {
-    if (!inicio) return;
-    const comeco = Date.parse(inicio);
+    if (!rodando) return;
+    const marco = performance.now();
     const atualizar = () =>
-      setTotal(
-        acumulado + Math.max(0, Math.floor((Date.now() - comeco) / 1000)),
-      );
+      setTotal(Math.floor((tempoInicial + performance.now() - marco) / 1000));
     atualizar();
-    const intervalo = setInterval(atualizar, 1000);
+    const intervalo = setInterval(atualizar, 250);
     return () => clearInterval(intervalo);
-  }, [acumulado, inicio]);
+  }, [rodando, tempoInicial]);
   return (
     <p className="helpdesk-cronometro">
       <span>Cronômetro</span>
-      <strong>{formatoCronometro(inicio ? total : acumulado)}</strong>
-      <span>{inicio ? "Rodando" : status === "G" ? "Pausado" : "Parado"}</span>
+      <strong>{formatoCronometro(rodando ? total : segundosIniciais)}</strong>
+      <span>{rodando ? "Rodando" : status === "G" ? "Pausado" : "Parado"}</span>
     </p>
   );
 }

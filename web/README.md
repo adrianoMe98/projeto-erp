@@ -38,6 +38,9 @@ Não coloque essas chaves em variáveis `NEXT_PUBLIC_*`. Sem configuração, o a
 exibe o estado de preparação; não simula autenticação nem inventa cadastros.
 
 Na VM que usa a porta 3001, inicie o frontend com `npm run dev -- --port 3001`.
+Para acessar o servidor de desenvolvimento pela rede, defina `ERP_DEV_ORIGINS`
+em `.env.local` com os IPs ou nomes de host usados no navegador, separados por vírgula.
+Use somente o host em cada entrada, por exemplo `ERP_DEV_ORIGINS=192.168.1.20`.
 
 ## Banco e contas
 

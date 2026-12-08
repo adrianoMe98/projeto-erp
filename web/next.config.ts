@@ -4,7 +4,13 @@ const config: NextConfig = {
   distDir:
     process.env.ERP_NEXT_VALIDATION === "1" ? ".next-validation" : ".next",
   poweredByHeader: false,
-  allowedDevOrigins: ["127.0.0.1"],
+  allowedDevOrigins: [
+    "127.0.0.1",
+    ...(process.env.ERP_DEV_ORIGINS ?? "")
+      .split(",")
+      .map((host) => host.trim())
+      .filter((host) => /^[a-z0-9][a-z0-9.-]*$/i.test(host)),
+  ],
   // Usa a API do compilador fixado no lockfile, com verificação de tipos ativa.
   experimental: { useTypeScriptCli: false },
   async headers() {

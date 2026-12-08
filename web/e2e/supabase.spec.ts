@@ -192,12 +192,23 @@ test("cliente abre chamado e equipe vincula equipamento, pausa o relógio e regi
   await page
     .getByLabel("Equipamento", { exact: true })
     .selectOption({ label: "Roteador do cliente" });
+  await page.clock.setFixedTime(new Date("2020-01-01T00:00:00Z"));
   await page.getByLabel("Estado", { exact: true }).selectOption("E");
   await page.getByRole("button", { name: "Salvar chamado" }).click();
   await expect(page.getByText("Rodando", { exact: true })).toBeVisible();
+  const cronometro = page.locator(".helpdesk-cronometro strong");
+  const leituraInicial = await cronometro.textContent();
+  if (!leituraInicial) throw new Error("O cronômetro deve exibir uma leitura.");
+  await expect(cronometro).not.toHaveText(leituraInicial);
   await page.getByLabel("Estado", { exact: true }).selectOption("G");
   await page.getByRole("button", { name: "Salvar chamado" }).click();
   await expect(page.getByText("Pausado", { exact: true })).toBeVisible();
+  const tempoPausado = await cronometro.textContent();
+  await page.reload();
+  await expect(page.getByText("Pausado", { exact: true })).toBeVisible();
+  if (!tempoPausado)
+    throw new Error("O cronômetro deve exibir o tempo pausado.");
+  await expect(cronometro).toHaveText(tempoPausado);
   await page.getByLabel("Atividade realizada").fill(atividade);
   await page.getByLabel("Tempo gasto (horas)").fill("1,25");
   await page.getByRole("button", { name: "Registrar horas" }).click();
