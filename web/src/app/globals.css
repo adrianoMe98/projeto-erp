@@ -29,7 +29,9 @@ a:hover {
   text-decoration: underline;
 }
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 button,
@@ -61,7 +63,9 @@ button:disabled {
   color: var(--ink);
   border-color: var(--border);
 }
-input:not([type="checkbox"]) {
+input:not([type="checkbox"]),
+select,
+textarea {
   background: var(--surface);
   color: var(--ink);
   width: 100%;
@@ -71,6 +75,8 @@ input:not([type="checkbox"]) {
   outline: none;
 }
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
   outline: 3px solid #77bea5;
@@ -578,6 +584,57 @@ td small {
   justify-content: flex-end;
   gap: 10px;
 }
+.helpdesk-form label + label,
+.helpdesk-form > .helpdesk-field + label,
+.helpdesk-form > .form-grid,
+.helpdesk-form > .error {
+  margin-top: 20px;
+}
+.helpdesk-form textarea {
+  resize: vertical;
+}
+.helpdesk-field {
+  display: grid;
+  gap: 7px;
+}
+.helpdesk-detalhe {
+  display: grid;
+  gap: 22px;
+  max-width: 900px;
+}
+.helpdesk-descricao {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.helpdesk-filtros {
+  flex-wrap: wrap;
+}
+.helpdesk-filtros select {
+  width: auto;
+  font-size: 12px;
+  padding: 9px 12px;
+}
+.helpdesk-cronometro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.helpdesk-cronometro strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.field-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+}
 .center-card {
   max-width: 600px;
   margin: 12vh auto;
@@ -698,6 +755,11 @@ td small {
   .sidebar .brand {
     margin: 0;
     font-size: 24px;
+  }
+  .sidebar nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .nav-title,
   .sidebar-note {

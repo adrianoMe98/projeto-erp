@@ -7,16 +7,59 @@ export type Cliente = {
   contato_principal: string;
   email: string;
   telefone: string;
+  franquia_horas: number;
   ativo: boolean;
   created_at: string;
   updated_at: string;
 };
-export type ClienteInput = Omit<Cliente, "id" | "created_at" | "updated_at">;
+export type ClienteInput = Omit<
+  Cliente,
+  "id" | "created_at" | "updated_at" | "franquia_horas"
+> & { franquia_horas?: number };
 export type Perfil = {
   id: string;
   nome: string;
   papel: Papel;
   cliente_id: string | null;
+};
+export type StatusChamado = "A" | "E" | "G" | "C" | "X";
+export type TipoEquipamento = "R" | "S" | "O" | "V";
+export type Chamado = {
+  id: string;
+  cliente_id: string;
+  titulo: string;
+  descricao: string;
+  equipamento_id: string | null;
+  status: StatusChamado;
+  tempo_acumulado_segundos: number;
+  hora_inicio_cronometro: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type Equipamento = {
+  id: string;
+  cliente_id: string;
+  nome: string;
+  tipo: TipoEquipamento;
+  ip_gerencia: string | null;
+  ativo: boolean;
+};
+export type Apontamento = {
+  id: string;
+  chamado_id: string;
+  data: string;
+  descricao_atividade: string;
+  tempo_gasto: number;
+  origem: "manual" | "cronometro";
+};
+export type SaldoHoras = {
+  franquia: number;
+  consumidas: number;
+  saldo: number;
+};
+
+type NovoChamado = Pick<Chamado, "cliente_id" | "titulo" | "descricao"> & {
+  equipamento_id?: string | null;
 };
 export type Database = {
   public: {
@@ -37,10 +80,53 @@ export type Database = {
         Update: Partial<Perfil>;
         Relationships: [];
       };
+      chamados: {
+        Row: Chamado;
+        Insert: NovoChamado;
+        Update: Partial<
+          Pick<Chamado, "titulo" | "descricao" | "status" | "equipamento_id">
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "chamados_cliente_id_fkey";
+            columns: ["cliente_id"];
+            isOneToOne: false;
+            referencedRelation: "clientes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      equipamentos: {
+        Row: Equipamento;
+        Insert: Pick<
+          Equipamento,
+          "cliente_id" | "nome" | "tipo" | "ip_gerencia"
+        >;
+        Update: never;
+        Relationships: [];
+      };
+      apontamentos: {
+        Row: Apontamento;
+        Insert: Pick<
+          Apontamento,
+          "chamado_id" | "descricao_atividade" | "tempo_gasto"
+        >;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
-    Enums: { papel_erp: Papel };
+    Functions: {
+      saldo_horas: {
+        Args: { p_cliente_id: string; p_instante?: string };
+        Returns: SaldoHoras[];
+      };
+    };
+    Enums: {
+      papel_erp: Papel;
+      status_chamado: StatusChamado;
+      tipo_equipamento: TipoEquipamento;
+    };
     CompositeTypes: { [_ in never]: never };
   };
 };

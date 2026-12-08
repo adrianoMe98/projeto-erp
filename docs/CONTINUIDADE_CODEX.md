@@ -14,6 +14,29 @@ O Django e suas migrations foram preservados. Não houve importação automátic
 troca da aplicação no homelab, configuração de projeto hospedado ou publicação do ambiente.
 As instruções históricas abaixo continuam descrevendo o legado 1.3.
 
+### Inventário para retomar a reescrita em 07/12/2026
+
+A base Supabase é `da7260d` (`feat/supabase-base`). A referência funcional do Django é
+`f8d5326` (`development`), que já serializa a alocação IPAM no PostgreSQL. `34b48aa`
+representa a `main` original. O pacote estável 1.2.0 tem histórico próprio no homelab.
+`d88ad24` (`feat/ipam-homologacao-1.3.0`) foi consultado separadamente por `git show`.
+
+| Módulo | Comportamento conferido em código e testes Django | Etapa Supabase |
+| --- | --- | --- |
+| Acesso e clientes | `portal/backends.py` exige um candidato único por usuário ou e-mail. `portal/views.py` encaminha equipe, cliente e conta sem vínculo. As rotas de senha usam as views Django. `gestao/models.py` contém endereço, dados do representante e franquia. | Preservar login por e-mail, perfis, sessão, isolamento e edição atuais. Auditar e-mails ausentes ou ambíguos e nomes usados antes de oferecer compatibilidade de identificadores. Projetar recuperação de senha e restringir os campos pessoais na etapa de cadastro. |
+| Helpdesk e horas | `portal/forms.py` limita o título a 5–200 caracteres e exige descrição com ao menos 10. O portal abre chamados próprios, sempre em `A`. `helpdesk/models.py` usa `A`, `E`, `G`, `C`, `X`. Entrar em `E` retoma o cronômetro, sair de `E` acumula segundos, concluir lança horas arredondadas a dois decimais e cancelar em `X` descarta o tempo em aberto. O Admin registra apontamentos manuais. `gestao/models.py` subtrai da franquia (10 h por padrão) os apontamentos datados no mês em `America/Recife`, fuso definido em `core/settings.py`. | Primeiro módulo. A equipe gerencia chamados, registra horas e vincula equipamentos do próprio cliente. O cliente vê seus chamados e o saldo agregado do mês. |
+| Infraestrutura e IPAM | `infraestrutura/models.py`, `forms.py`, `views.py`, `ipam.py` e testes cobrem inventário, VLAN em lote (até 512), seções, VRFs, hierarquia, registros de IP, busca, mapa de até 1.024 endereços, subdivisão de até 256 blocos e histórico transacional. O portal consulta apenas o domínio do cliente. | Migrar com `cidr`/`inet`, restrições de domínio, cálculo por intervalos e concorrência testada. Em `d88ad24`, a família é preservada para `::1/128` e `::/0` → `::/16`, além de regressões de IPv6, VRF e isolamento. |
+| Contratos e financeiro | `gestao/models.py`, Admin, template de impressão e portal registram valor decimal, vencimento, forma de pagamento e situação dos lançamentos. A vigência padrão é um ano com ajuste de 29/02 para 28/02. O contrato aceita PDF de até 10 MB com assinatura `%PDF-`. A impressão renderiza contexto Django com sanitização HTML. | Restringir variáveis aos campos permitidos e vincular arquivos privados ao cliente. Verificar os limites e a vigência com testes de paridade. |
+| CGNAT | `cgnat/services` calcula mapeamentos determinísticos para até 4.096 assinantes. Gera RouterOS 6/7, iptables e nftables. A equipe baixa scripts; o cliente baixa apenas PDF do próprio plano quando habilitado. | Usar os casos do Django como resultados esperados e compartilhar o cálculo entre script e PDF. Homologar artefatos para aplicação manual no laboratório. |
+| Pix simulado | `pagamentos/services/simulator.py` bloqueia a cobrança na confirmação, valida tipo de evento e valor, reaproveita `event_id` e baixa o lançamento vinculado. A rota exige token e a exibição é identificada como simulação. | Preservar isolamento, consistência e idempotência. Manter desativado por padrão em produção. |
+| Operação e dados | `core/views.py`, Compose, `erpctl` e `docs/AMBIENTES_E_ATUALIZACOES.md` registram healthcheck, ambientes separados, backup, atualização por checksum e rollback de código. | Homologar backup e restauração em desenvolvimento. Planejar importação em simulação com contagens, conciliação, mapa de IDs e tratamento próprio de contas e anexos. |
+
+O roteiro em `d88ad24:docs/HOMOLOGACAO_IPAM_1.3.md` registra validação SQLite e pendências
+de PostgreSQL concorrente, Docker real, saúde do homelab e conferência visual. Os testes
+do stack novo devem produzir suas próprias evidências. Importação CSV/XLSX, descoberta,
+pools DHCP, permissões finas e PSP Pix real eram propostas de evolução. Importação de dados
+reais e corte para produção terão validação e destino próprios.
+
 ## Base importada
 
 O desenvolvimento parte do pacote `projeto-erp-v1.3.0-dev.3.tar.gz`, SHA-256

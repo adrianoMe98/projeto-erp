@@ -70,6 +70,18 @@ export function ClienteForm({ cliente }: { cliente?: Cliente }) {
             maxLength={30}
           />
         </label>
+        <label>
+          Franquia mensal (horas)
+          <input
+            name="franquia_horas"
+            type="number"
+            min={0}
+            max={2147483647}
+            step={1}
+            defaultValue={cliente?.franquia_horas ?? 10}
+            required
+          />
+        </label>
       </div>
       <label className="check-label">
         <input

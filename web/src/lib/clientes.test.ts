@@ -38,6 +38,13 @@ describe("cadastro de clientes", () => {
     expect(() => parseCliente(form({ nome_fantasia: "  " }))).toThrow();
     expect(() => parseCliente(form({ contato_principal: "" }))).toThrow();
   });
+  it("aceita franquia zero e preserva a franquia nos formulários anteriores", () => {
+    expect(parseCliente(form({ franquia_horas: "0" })).franquia_horas).toBe(0);
+    expect(parseCliente(form())).not.toHaveProperty("franquia_horas");
+    expect(() => parseCliente(form({ franquia_horas: "1.5" }))).toThrow(
+      /franquia/,
+    );
+  });
   it("valida tamanho e e-mail também no servidor", () => {
     expect(() =>
       parseCliente(form({ nome_fantasia: "a".repeat(151) })),
