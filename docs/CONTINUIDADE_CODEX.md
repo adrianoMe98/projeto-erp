@@ -69,6 +69,20 @@ O servidor valida cada PDF antes do envio. O bucket aplica também o limite de 1
 e o tipo de arquivo. A política de leitura acompanha o vínculo atual do documento
 com o contrato. [Controle de acesso do Supabase Storage](https://supabase.com/docs/guides/storage/security/access-control)
 
+### CGNAT no Supabase
+
+A migration `20261208010000` usa os perfis do ERP para proteger o cadastro de
+planos e os relatórios. O banco calcula faixas consecutivas no IPv4 público
+para até 4.096 assinantes e guarda todos os destinos de uma solicitação com
+o mesmo retrato do plano. A interface reaproveita a navegação e os temas do ERP.
+
+A equipe gera e baixa RouterOS 6/7, iptables e nftables. O PDF A4 usa o mesmo
+mapa, com o SHA-256 do script correspondente. O compartilhamento começa
+desativado e pode ser alterado por geração, com isolamento entre clientes.
+O laboratório Linux confirmou carga, reaplicação e tráfego TCP/UDP de ida e
+volta em namespaces isolados. A validação em RouterOS fica para a homologação
+em um roteador dedicado.
+
 ## Base importada
 
 O desenvolvimento parte do pacote `projeto-erp-v1.3.0-dev.3.tar.gz`, SHA-256

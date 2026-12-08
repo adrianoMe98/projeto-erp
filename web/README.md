@@ -32,6 +32,13 @@ O portal do cliente mostra seu perfil financeiro, pagamentos e contratos ativos.
 A minuta fica disponível para contratos ainda sem PDF assinado. Os modelos podem
 usar os dados contratuais do representante para preencher os campos pertinentes.
 
+Em **CGNAT**, a equipe cadastra planos IPv4 com rede compartilhada RFC 6598,
+rede pública, faixas de portas, interface e limite de assinantes. O PostgreSQL
+valida a capacidade e fixa a distribuição na geração. Os quatro destinos
+são RouterOS 6, RouterOS 7, iptables e nftables. O histórico mantém o mapa
+de IPs e portas e os dados da geração. A equipe pode liberar ou revogar o
+PDF de cada arquivo no portal do próprio cliente.
+
 ## Instalar e executar
 
 Node.js 22 ou superior (validado com Node 24). Na pasta `web`:

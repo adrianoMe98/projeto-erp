@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import { PDFDocument } from "pdf-lib";
 import { limitePdf } from "../src/lib/financeiro";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -85,6 +86,8 @@ test.afterAll(async () => {
       }
     }
     for (const tabela of [
+      "cgnat_geracoes",
+      "cgnat_planos",
       "historico_ipam",
       "enderecos_ip",
       "subredes",
@@ -555,6 +558,153 @@ test("painel IPAM alterna tema, cria sub-redes, mostra mapa e reserva IP", async
   await expect(
     page.getByRole("link", { name: "Remover filtro Busca: " + enlace }),
   ).toBeVisible();
+});
+
+test("CGNAT gera quatro formatos e libera apenas o PDF selecionado ao cliente", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const nome = "Borda " + suffix;
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.getByRole("link", { name: "CGNAT", exact: true }).click();
+  await page.getByRole("link", { name: "Novo plano" }).click();
+  await page.getByLabel("Cliente", { exact: true }).selectOption(clients[0]);
+  await page.getByLabel("Nome do plano").fill(nome);
+  await page.getByLabel("Rede privada (RFC 6598)").fill("100.64.0.3/29");
+  await page.getByLabel("Rede pública (IPv4)").fill("198.51.100.10/32");
+  await page.getByLabel("Portas por assinante", { exact: true }).fill("1024");
+  await page.getByLabel("Interface de saída").fill("sfp1");
+  await page.getByRole("button", { name: "Salvar plano" }).click();
+  await expect(page.getByRole("heading", { name: nome })).toBeVisible();
+  const enderecoPlano = page.url();
+  await expect(page.getByText("100.64.0.0/29", { exact: true })).toBeVisible();
+  await page.getByLabel("Plataforma").selectOption("todos");
+  await expect(
+    page.getByLabel("Liberar PDF no portal do cliente"),
+  ).not.toBeChecked();
+  await page.getByRole("button", { name: "Gerar arquivos" }).click();
+  await expect(page.getByRole("status")).toHaveText("4 configurações geradas.");
+
+  let relatorio = "";
+  let scriptMikrotik = "";
+  let conteudoMikrotik = "";
+  for (const [plataforma, trecho, extensao] of [
+    ["MikroTik RouterOS 6", "to-ports=1024-2047", "rsc"],
+    ["MikroTik RouterOS 7", "to-ports=1024-2047", "rsc"],
+    ["Linux iptables", "--to-source 198.51.100.10:1024-2047", "sh"],
+    ["Linux nftables", "snat to 198.51.100.10:1024-2047", "sh"],
+  ]) {
+    const linha = page.getByRole("row").filter({
+      has: page.getByRole("cell", { name: plataforma, exact: true }),
+    });
+    const hrefScript = await linha
+      .getByRole("link", { name: "Baixar script" })
+      .getAttribute("href");
+    if (!hrefScript) throw new Error("Script não encontrado.");
+    const script = await page.request.get(hrefScript);
+    expect(script.status()).toBe(200);
+    expect(script.headers()["content-disposition"]).toContain("." + extensao);
+    const texto = await script.text();
+    expect(texto).toContain("100.64.0.1");
+    expect(texto).toContain(trecho);
+    if (plataforma === "MikroTik RouterOS 7") {
+      scriptMikrotik = hrefScript;
+      conteudoMikrotik = texto;
+      relatorio =
+        (await linha
+          .getByRole("link", { name: "Baixar PDF" })
+          .getAttribute("href")) ?? "";
+      await linha.getByRole("button", { name: "Liberar PDF" }).click();
+      await expect(
+        linha.getByRole("button", { name: "Revogar PDF" }),
+      ).toBeVisible();
+    }
+  }
+  if (!relatorio) throw new Error("Relatório não encontrado.");
+  await page.getByRole("link", { name: "Editar plano" }).click();
+  await page.getByLabel("Portas por assinante", { exact: true }).fill("2048");
+  await page.getByRole("button", { name: "Salvar plano" }).click();
+  await expect(page).toHaveURL(enderecoPlano);
+  expect(await (await page.request.get(scriptMikrotik)).text()).toBe(
+    conteudoMikrotik,
+  );
+
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await login(page, customerEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.getByRole("link", { name: "CGNAT", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Relatórios CGNAT" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Baixar PDF" })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Baixar script" })).toHaveCount(
+    0,
+  );
+  const pdf = await page.request.get(relatorio);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await PDFDocument.load(await pdf.body())).getPageCount()).toBe(1);
+  expect((await page.request.get(scriptMikrotik)).status()).toBe(403);
+
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await login(page, otherCustomerEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.getByRole("link", { name: "CGNAT", exact: true }).click();
+  await expect(
+    page.getByText("Nenhum relatório CGNAT disponível."),
+  ).toBeVisible();
+  expect((await page.request.get(relatorio)).status()).toBe(404);
+
+  const equipe = await equipeApi();
+  const idGeracao = relatorio.split("/").at(-2)!;
+  const { error } = await equipe
+    .from("cgnat_geracoes")
+    .update({ disponivel_cliente: false })
+    .eq("id", idGeracao);
+  if (error) throw error;
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await login(page, customerEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  expect((await page.request.get(relatorio)).status()).toBe(404);
+});
+
+test("CGNAT usa a mesma revisão ao gerar durante uma edição concorrente", async () => {
+  const [primeira, segunda] = await Promise.all([equipeApi(), equipeApi()]);
+  const plano = await primeira
+    .from("cgnat_planos")
+    .insert({
+      cliente_id: clients[0],
+      nome: "Revisão inicial " + suffix,
+      rede_privada: "100.64.1.0/29",
+      rede_publica: "198.51.100.11/32",
+      portas_por_assinante: 1024,
+    })
+    .select("id")
+    .single();
+  if (plano.error) throw plano.error;
+  const [geradas, edicao] = await Promise.all([
+    primeira.rpc("cgnat_gerar", {
+      p_plano: plano.data.id,
+      p_destinos: ["iptables", "nftables"],
+    }),
+    segunda
+      .from("cgnat_planos")
+      .update({ nome: "Revisão editada " + suffix, portas_por_assinante: 2048 })
+      .eq("id", plano.data.id),
+  ]);
+  if (geradas.error) throw geradas.error;
+  if (edicao.error) throw edicao.error;
+  const { data, error } = await primeira
+    .from("cgnat_geracoes")
+    .select("plano_nome,dados,mapeamentos")
+    .in("id", geradas.data);
+  if (error) throw error;
+  expect(data).toHaveLength(2);
+  expect(data[0]).toEqual(data[1]);
+  const portas = data[0].plano_nome.startsWith("Revisão inicial") ? 1024 : 2048;
+  expect(data[0].dados.portas_por_assinante).toBe(portas);
+  expect(data[0].mapeamentos[0].porta_final).toBe(1024 + portas - 1);
 });
 
 test("equipe registra pagamento, gera minuta e entrega PDF privado ao cliente certo", async ({
