@@ -85,7 +85,23 @@ test.afterAll(async () => {
         if (removidos.error) throw removidos.error;
       }
     }
+    const pix = await admin
+      .from("pix_cobrancas")
+      .select("id")
+      .in("cliente_id", clients);
+    if (pix.error) throw pix.error;
+    if (pix.data.length) {
+      const eventos = await admin
+        .from("pix_eventos")
+        .delete()
+        .in(
+          "cobranca_id",
+          pix.data.map(({ id }) => id),
+        );
+      if (eventos.error) throw eventos.error;
+    }
     for (const tabela of [
+      "pix_cobrancas",
       "cgnat_geracoes",
       "cgnat_planos",
       "historico_ipam",
@@ -705,6 +721,168 @@ test("CGNAT usa a mesma revisão ao gerar durante uma edição concorrente", asy
   const portas = data[0].plano_nome.startsWith("Revisão inicial") ? 1024 : 2048;
   expect(data[0].dados.portas_por_assinante).toBe(portas);
   expect(data[0].mapeamentos[0].porta_final).toBe(1024 + portas - 1);
+});
+
+test("Pix simulado confirma lançamento e reenvio do webhook com isolamento", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(100_000);
+  const equipe = await equipeApi();
+  const habilitado = await equipe.rpc("pix_simulado_habilitado");
+  if (habilitado.error) throw habilitado.error;
+  test.skip(!habilitado.data, "Pix simulado desativado no Supabase local.");
+  const token = process.env.SUPABASE_TEST_PIX_TOKEN;
+  if (!token) throw new Error("Token temporário do webhook indisponível.");
+  const resultado = await admin
+    .from("pagamentos")
+    .insert(
+      ["Pix manual", "Pix webhook", "Pix consulta"].map((referencia) => ({
+        referencia,
+        cliente_id: clients[0],
+        valor: "150.00",
+        data_vencimento: "2026-12-12",
+      })),
+    )
+    .select("id,referencia");
+  if (resultado.error) throw resultado.error;
+  const pagamento = (referencia: string) =>
+    resultado.data.find((item) => item.referencia === referencia)!.id;
+  const base = "/financeiro/" + clients[0];
+
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto(base);
+  const linha = page.getByRole("row").filter({
+    has: page.getByRole("cell", { name: "Pix manual", exact: true }),
+  });
+  await linha.getByRole("link", { name: "Gerar Pix simulado" }).click();
+  await page
+    .getByLabel("Descrição da cobrança")
+    .fill("Pagamento de teste " + suffix);
+  await page.getByRole("button", { name: "Gerar cobrança simulada" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Cobrança Pix simulada" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Código simulado" }),
+  ).toHaveValue(/^PIX-SIMULADO.*NAO-PAGAVEL$/);
+  await page
+    .getByRole("button", { name: "Simular confirmação de pagamento" })
+    .click();
+  await expect(
+    page.getByText("Pagamento simulado confirmado.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Eventos da cobrança" }),
+  ).toBeVisible();
+  await page.goto(base);
+  await expect(
+    linha.getByRole("cell", { name: "Pago", exact: true }),
+  ).toBeVisible();
+
+  const args = (referencia: string) => ({
+    p_pagamento: pagamento(referencia),
+    p_cliente: clients[0],
+    p_descricao: referencia,
+  });
+  const [primeira, segunda] = await Promise.all([
+    equipe.rpc("pix_criar_cobranca", args("Pix webhook")),
+    equipe.rpc("pix_criar_cobranca", args("Pix webhook")),
+  ]);
+  if (primeira.error) throw primeira.error;
+  if (segunda.error) throw segunda.error;
+  expect(primeira.data).toBe(segunda.data);
+  const cobranca = await equipe
+    .from("pix_cobrancas")
+    .select("txid")
+    .eq("id", primeira.data)
+    .single();
+  if (cobranca.error) throw cobranca.error;
+  const pendente = await equipe.rpc("pix_criar_cobranca", args("Pix consulta"));
+  if (pendente.error) throw pendente.error;
+
+  const evento = {
+    event_id: "pix-" + suffix,
+    event_type: "pix.paid",
+    txid: cobranca.data.txid,
+    amount: "150.00",
+    paid_at: "2026-12-09T01:00:00Z",
+  };
+  const endpoint = "/api/pix/webhooks/simulador";
+  expect((await request.post(endpoint, { data: evento })).status()).toBe(401);
+  expect(
+    (
+      await request.post(endpoint, {
+        data: evento,
+        headers: { "X-Simulator-Token": "incorreto" },
+      })
+    ).status(),
+  ).toBe(401);
+  const headers = { "X-Simulator-Token": token };
+  expect(
+    (
+      await request.post(endpoint, {
+        data: { ...evento, event_type: "outro" },
+        headers,
+      })
+    ).status(),
+  ).toBe(400);
+  expect(
+    (
+      await request.post(endpoint, {
+        data: { ...evento, amount: "149.99" },
+        headers,
+      })
+    ).status(),
+  ).toBe(400);
+  const reenvios = await Promise.all([
+    request.post(endpoint, { data: evento, headers }),
+    request.post(endpoint, { data: evento, headers }),
+  ]);
+  for (const resposta of reenvios) expect(resposta.status()).toBe(200);
+  const respostas = await Promise.all(
+    reenvios.map((resposta) => resposta.json()),
+  );
+  expect(respostas.map((resposta) => resposta.new).sort()).toEqual([
+    false,
+    true,
+  ]);
+  const { data: eventos, error: erroEventos } = await equipe
+    .from("pix_eventos")
+    .select("evento_id")
+    .eq("cobranca_id", primeira.data);
+  if (erroEventos) throw erroEventos;
+  expect(eventos).toEqual([{ evento_id: evento.event_id }]);
+  const { data: baixa, error: erroBaixa } = await equipe
+    .from("pagamentos")
+    .select("status,data_pagamento")
+    .eq("id", pagamento("Pix webhook"))
+    .single();
+  if (erroBaixa) throw erroBaixa;
+  expect(baixa).toEqual({ status: "P", data_pagamento: "2026-12-08" });
+
+  const detalhe = base + "/pix/" + pendente.data;
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await login(page, customerEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto(detalhe);
+  await expect(
+    page.getByRole("img", { name: /QR Code simulado/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Simular confirmação de pagamento" }),
+  ).toHaveCount(0);
+  const qr = await page.request.get(detalhe + "/qr");
+  expect(qr.status()).toBe(200);
+  expect(qr.headers()["content-type"]).toBe("image/svg+xml");
+  expect(await qr.text()).toContain("<svg");
+
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await login(page, otherCustomerEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  expect((await page.request.get(detalhe)).status()).toBe(404);
+  expect((await page.request.get(detalhe + "/qr")).status()).toBe(404);
 });
 
 test("equipe registra pagamento, gera minuta e entrega PDF privado ao cliente certo", async ({

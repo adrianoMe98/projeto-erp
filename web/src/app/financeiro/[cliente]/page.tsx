@@ -8,6 +8,7 @@ import {
   reais,
 } from "@/lib/financeiro";
 import { paginacao } from "@/lib/ipam";
+import { estadoPix } from "@/lib/pix";
 import { acessoFinanceiro } from "../dados";
 
 export default async function FinanceiroCliente({
@@ -39,7 +40,7 @@ export default async function FinanceiroCliente({
     .order("data_vencimento", { ascending: false })
     .order("id");
   if (status) extrato = extrato.eq("status", status);
-  const [financeiro, pagamentos, contratos] = await Promise.all([
+  const [financeiro, pagamentos, contratos, pix] = await Promise.all([
     supabase.rpc("financeiro_resumo", { p_cliente: cliente }).maybeSingle(),
     extrato.range(
       (paginaPagamentos - 1) * tamanho,
@@ -48,9 +49,26 @@ export default async function FinanceiroCliente({
     supabase
       .rpc("contratos_listar", { p_cliente: cliente }, { count: "exact" })
       .range((paginaContratos - 1) * tamanho, paginaContratos * tamanho - 1),
+    supabase.rpc("pix_simulado_habilitado"),
   ]);
-  if (financeiro.error || pagamentos.error || contratos.error)
+  if (financeiro.error || pagamentos.error || contratos.error || pix.error)
     throw new Error("Não foi possível consultar o financeiro.");
+  const cobrancas =
+    pix.data && pagamentos.data.length
+      ? await supabase
+          .from("pix_cobrancas")
+          .select("id,pagamento_id,status,expira_em,valor")
+          .in(
+            "pagamento_id",
+            pagamentos.data.map((pagamento) => pagamento.id),
+          )
+          .in("status", ["pendente", "paga"])
+      : null;
+  if (cobrancas?.error)
+    throw new Error("Não foi possível consultar as cobranças simuladas.");
+  const porPagamento = new Map(
+    cobrancas?.data?.map((item) => [item.pagamento_id, item]),
+  );
   const base = "/financeiro/" + cliente;
   const link = (pagamentos: number, contratos: number) =>
     base +
@@ -232,42 +250,76 @@ export default async function FinanceiroCliente({
                     <th>Vencimento</th>
                     <th>Pagamento</th>
                     <th>Estado</th>
+                    {pix.data && <th>Pix simulado</th>}
                     {equipe && <th>Ações</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {pagamentos.data.map((pagamento) => (
-                    <tr key={pagamento.id}>
-                      <td>{pagamento.referencia}</td>
-                      <td>{reais(pagamento.valor)}</td>
-                      <td>{dataBrasileira(pagamento.data_vencimento)}</td>
-                      <td>
-                        {pagamento.data_pagamento
-                          ? dataBrasileira(pagamento.data_pagamento)
-                          : "—"}
-                      </td>
-                      <td>
-                        <span
-                          className={
-                            pagamento.status === "P"
-                              ? "badge green"
-                              : "badge gray"
-                          }
-                        >
-                          {estadosPagamento[pagamento.status]}
-                        </span>
-                      </td>
-                      {equipe && (
+                  {pagamentos.data.map((pagamento) => {
+                    const cobranca = porPagamento.get(pagamento.id);
+                    const gerar =
+                      equipe &&
+                      pagamento.status !== "P" &&
+                      (!cobranca ||
+                        (cobranca.status !== "paga" &&
+                          (estadoPix(cobranca) === "expirada" ||
+                            cobranca.valor !== pagamento.valor)));
+                    return (
+                      <tr key={pagamento.id}>
+                        <td>{pagamento.referencia}</td>
+                        <td>{reais(pagamento.valor)}</td>
+                        <td>{dataBrasileira(pagamento.data_vencimento)}</td>
                         <td>
-                          <Link
-                            href={base + "/pagamento?editar=" + pagamento.id}
-                          >
-                            Editar lançamento
-                          </Link>
+                          {pagamento.data_pagamento
+                            ? dataBrasileira(pagamento.data_pagamento)
+                            : "—"}
                         </td>
-                      )}
-                    </tr>
-                  ))}
+                        <td>
+                          <span
+                            className={
+                              pagamento.status === "P"
+                                ? "badge green"
+                                : "badge gray"
+                            }
+                          >
+                            {estadosPagamento[pagamento.status]}
+                          </span>
+                        </td>
+                        {pix.data && (
+                          <td>
+                            <div className="financeiro-acoes">
+                              {cobranca && (
+                                <Link href={base + "/pix/" + cobranca.id}>
+                                  Ver cobrança
+                                </Link>
+                              )}
+                              {gerar && (
+                                <Link
+                                  href={
+                                    base + "/pix/nova?pagamento=" + pagamento.id
+                                  }
+                                >
+                                  {cobranca
+                                    ? "Renovar simulação"
+                                    : "Gerar Pix simulado"}
+                                </Link>
+                              )}
+                              {!cobranca && !gerar && "—"}
+                            </div>
+                          </td>
+                        )}
+                        {equipe && (
+                          <td>
+                            <Link
+                              href={base + "/pagamento?editar=" + pagamento.id}
+                            >
+                              Editar lançamento
+                            </Link>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

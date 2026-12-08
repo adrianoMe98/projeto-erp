@@ -83,6 +83,14 @@ O laboratório Linux confirmou carga, reaplicação e tráfego TCP/UDP de ida e
 volta em namespaces isolados. A validação em RouterOS fica para a homologação
 em um roteador dedicado.
 
+### Pix simulado no Supabase
+
+A migration `20261208020000` acrescenta cobranças vinculadas ao lançamento e
+eventos internos. A baixa valida valor e cliente, registra a primeira data em
+`America/Recife` e protege o reenvio e a concorrência no PostgreSQL. A confirmação
+pela equipe e o webhook usam a mesma função transacional. O QR Code conserva
+o formato de simulação do Django e o recurso começa desativado no banco.
+
 ## Base importada
 
 O desenvolvimento parte do pacote `projeto-erp-v1.3.0-dev.3.tar.gz`, SHA-256
