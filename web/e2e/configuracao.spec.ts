@@ -18,3 +18,15 @@ for (const colorScheme of ["light", "dark"] as const) {
     await expect(page).toHaveURL("/");
   });
 }
+
+test("health informa a indisponibilidade sem configuração", async ({
+  request,
+}) => {
+  const resposta = await request.get("/health");
+  expect(resposta.status()).toBe(503);
+  expect(await resposta.json()).toEqual({
+    status: "unavailable",
+    database: "unavailable",
+    auth: "unavailable",
+  });
+});

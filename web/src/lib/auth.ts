@@ -18,7 +18,13 @@ export async function requireAccess(staffOnly = false) {
     .maybeSingle();
   if (error)
     throw new Error("Não foi possível consultar seu acesso. Tente novamente.");
-  if (!perfil) redirect("/acesso-pendente");
+  if (!perfil?.ativo) redirect("/acesso-pendente");
   if (staffOnly && perfil.papel === "cliente") redirect("/clientes");
   return { supabase, user, perfil };
+}
+
+export async function requireAdmin() {
+  const acesso = await requireAccess(true);
+  if (acesso.perfil.papel !== "admin") redirect("/clientes");
+  return acesso;
 }

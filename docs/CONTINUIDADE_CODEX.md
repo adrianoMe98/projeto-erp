@@ -91,6 +91,16 @@ eventos internos. A baixa valida valor e cliente, registra a primeira data em
 pela equipe e o webhook usam a mesma função transacional. O QR Code conserva
 o formato de simulação do Django e o recurso começa desativado no banco.
 
+### Homologação integrada
+
+A migration `20261208030000` acrescenta gestão de convites e perfis ativos
+pelo administrador e bloqueia contas desativadas nas políticas RLS. O
+Auth envia links de uso único para definir ou recuperar a senha e a VM
+usa Mailpit para capturar os e-mails de teste. O endpoint `/health`
+consulta Auth e banco. O [roteiro de homologação](HOMOLOGACAO_SUPABASE.md)
+reúne os testes por módulo, o backup e o ensaio de recuperação, além do
+planejamento offline da importação de dados Django.
+
 ## Base importada
 
 O desenvolvimento parte do pacote `projeto-erp-v1.3.0-dev.3.tar.gz`, SHA-256
