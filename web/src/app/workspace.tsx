@@ -5,6 +5,7 @@ import {
   CircleDollarSign,
   LogOut,
   Network,
+  Router,
   Tickets,
   Users,
 } from "lucide-react";
@@ -17,7 +18,7 @@ export async function Workspace({
   area,
   children,
 }: {
-  area: "clientes" | "chamados" | "ipam" | "financeiro";
+  area: "clientes" | "chamados" | "ipam" | "financeiro" | "cgnat";
   children: React.ReactNode;
 }) {
   const { perfil } = await requireAccess();
@@ -29,6 +30,7 @@ export async function Workspace({
     },
     { id: "chamados", nome: "Chamados", Icone: Tickets },
     { id: "ipam", nome: "IPAM", Icone: Network },
+    { id: "cgnat", nome: "CGNAT", Icone: Router },
     { id: "financeiro", nome: "Financeiro", Icone: CircleDollarSign },
   ];
   const titulo = {
@@ -36,6 +38,7 @@ export async function Workspace({
     chamados: "Helpdesk",
     ipam: "Infraestrutura e IPAM",
     financeiro: "Contratos e financeiro",
+    cgnat: "CGNAT",
   }[area];
 
   return (

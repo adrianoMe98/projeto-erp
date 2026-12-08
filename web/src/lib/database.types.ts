@@ -1,3 +1,4 @@
+import type { DestinoCgnat, FuncoesCgnat, TabelasCgnat } from "./cgnat.types";
 import type {
   FuncoesIpam,
   StatusEndereco,
@@ -130,7 +131,8 @@ export type Database = {
         Relationships: [];
       };
     } & TabelasIpam &
-      TabelasFinanceiro;
+      TabelasFinanceiro &
+      TabelasCgnat;
     Views: { [_ in never]: never };
     Functions: {
       saldo_horas: {
@@ -138,7 +140,8 @@ export type Database = {
         Returns: SaldoHoras[];
       };
     } & FuncoesIpam &
-      FuncoesFinanceiro;
+      FuncoesFinanceiro &
+      FuncoesCgnat;
     Enums: {
       papel_erp: Papel;
       status_chamado: StatusChamado;
@@ -147,6 +150,7 @@ export type Database = {
       status_endereco: StatusEndereco;
       forma_pagamento: FormaPagamento;
       status_pagamento: StatusPagamento;
+      destino_cgnat: DestinoCgnat;
     };
     CompositeTypes: { [_ in never]: never };
   };
