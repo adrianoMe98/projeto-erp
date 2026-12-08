@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import { limitePdf } from "../src/lib/financeiro";
@@ -394,16 +396,14 @@ test("equipe cria inventário, subdivide IPv6 e documenta IP com consulta isolad
   await login(page, customerEmail);
   await expect(page).toHaveURL(/\/clientes$/);
   await page.getByRole("link", { name: "IPAM", exact: true }).click();
-  await page.getByLabel("Prefixo, IP ou nome").fill(hostname);
+  await page
+    .getByRole("searchbox", { name: "Prefixo, IP ou nome", exact: true })
+    .fill(hostname);
   await page.getByRole("button", { name: "Filtrar" }).click();
-  await expect(
-    page.getByRole("link", { name: /2001:db8::\/48/ }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: /2001:db8::\/48/ }).click();
-  await expect(page.getByRole("cell", { name: hostname })).toBeVisible();
-  await expect(page.getByRole("link", { name: "+ Endereço IP" })).toHaveCount(
-    0,
-  );
+  await page.getByRole("link", { name: "2001:db8::/48", exact: true }).click();
+  const gaveta = page.getByRole("dialog");
+  await expect(gaveta.getByRole("cell", { name: hostname })).toBeVisible();
+  await expect(gaveta.getByRole("link", { name: /Reservar/ })).toHaveCount(0);
   await page.goto(detalhe + "/subdividir");
   await expect(page).toHaveURL(/\/clientes$/);
 
@@ -446,10 +446,121 @@ test("alocações concorrentes usam blocos distintos e preservam o histórico no
   expect(historico.data).toHaveLength(2);
 });
 
+test("painel IPAM alterna tema, cria sub-redes, mostra mapa e reserva IP", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const prefixo = "172.28.240.0/23";
+  const filho = "172.28.240.0/24";
+  const enlace = "172.28.240.0/31";
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto("/ipam?cliente=" + clients[0]);
+  await expect(
+    page.getByRole("heading", { name: "Infraestrutura e IPAM" }),
+  ).toBeVisible();
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Alternar tema" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Recolher ou expandir menu" }).click();
+  await expect(html).toHaveAttribute("data-sidebar", "mini");
+
+  await page.getByRole("link", { name: "Novo bloco" }).click();
+  const modal = page.getByRole("dialog");
+  await modal.getByLabel("Prefixo CIDR").fill("172.28.240.15/23");
+  await expect(modal.getByText("172.28.240.0", { exact: true })).toBeVisible();
+  await modal.getByLabel("Finalidade").fill("Fatiamento " + suffix);
+  await modal.getByRole("switch").check();
+  await expect(modal.getByText("2 sub-redes /24 serão geradas")).toBeVisible();
+  await modal.getByRole("button", { name: "Salvar bloco" }).click();
+  await expect(
+    modal.getByRole("heading", { name: "Detalhes do bloco " + prefixo }),
+  ).toBeVisible();
+  await modal.getByRole("button", { name: "Fechar", exact: true }).click();
+  await expect(page).toHaveURL(/\/ipam\?cliente=[^&]+$/);
+
+  const { data: redes, error } = await admin
+    .from("subredes")
+    .select("id,prefixo,rede_pai_id")
+    .eq("cliente_id", clients[0])
+    .in("prefixo", [prefixo, filho, "172.28.241.0/24"]);
+  if (error) throw error;
+  expect(redes).toHaveLength(3);
+  const pai = redes.find((item) => item.prefixo === filho);
+  if (!pai) throw new Error("A divisão não gerou o bloco esperado.");
+  const equipe = await equipeApi();
+  const novo = await equipe.rpc("ipam_salvar_subrede", {
+    p_dados: {
+      cliente_id: clients[0],
+      rede_pai_id: pai.id,
+      prefixo: enlace,
+      descricao: "Enlace " + suffix,
+    },
+  });
+  if (novo.error) throw novo.error;
+  await page.reload();
+  await page.getByRole("button", { name: "Recolher " + filho }).click();
+  await expect(
+    page.getByRole("link", { name: enlace, exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Expandir " + filho }).click();
+  const gap = page.getByRole("row").filter({ hasText: "172.28.240.4/30" });
+  await expect(gap).toBeVisible();
+  await expect(gap.getByRole("link", { name: "Alocar aqui" })).toHaveAttribute(
+    "href",
+    /prefixo=172.28.240.4%2F30/,
+  );
+  await page.getByRole("link", { name: "Mapa", exact: true }).click();
+  await expect(page.locator(".ipam-mapa-grade li")).toHaveCount(256);
+  await page.getByRole("link", { name: "Árvore", exact: true }).click();
+  await page.getByRole("link", { name: "Inspecionar " + enlace }).click();
+  await modal.getByRole("button", { name: "Livres", exact: true }).click();
+  await modal
+    .getByRole("link", { name: "Reservar 172.28.240.1", exact: true })
+    .click();
+  await expect(page.getByLabel("Endereço IP", { exact: true })).toHaveValue(
+    "172.28.240.1",
+  );
+  await expect(page.getByLabel("Estado", { exact: true })).toHaveValue("R");
+  await page.getByRole("button", { name: "Salvar endereço" }).click();
+  await expect(
+    page
+      .getByRole("region", { name: "Endereços cadastrados" })
+      .getByRole("cell", { name: "172.28.240.1", exact: true }),
+  ).toBeVisible();
+
+  await page.goto("/ipam?cliente=" + clients[0]);
+  await page.getByRole("button", { name: "Desativar " + enlace }).click();
+  await modal.getByRole("button", { name: "Desativar bloco" }).click();
+  await expect(
+    modal.getByRole("heading", { name: "Bloco desativado." }),
+  ).toBeVisible();
+  await modal
+    .getByRole("button", { name: "Fechar", exact: true })
+    .first()
+    .click();
+  await expect(
+    page
+      .getByRole("row")
+      .filter({ has: page.getByRole("link", { name: enlace, exact: true }) }),
+  ).toContainText("Desativada");
+
+  await page.keyboard.press("Control+k");
+  const busca = page.getByRole("dialog", { name: "Buscar IP ou bloco" });
+  await busca.getByRole("searchbox").fill(enlace);
+  await busca.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Remover filtro Busca: " + enlace }),
+  ).toBeVisible();
+});
+
 test("equipe registra pagamento, gera minuta e entrega PDF privado ao cliente certo", async ({
   page,
   browser,
-}) => {
+}, testInfo) => {
   test.setTimeout(90_000);
   const base = "/financeiro/" + clients[0];
   await login(page, teamEmail);
@@ -558,11 +669,10 @@ test("equipe registra pagamento, gera minuta e entrega PDF privado ao cliente ce
   });
   await page.getByRole("button", { name: "Anexar PDF" }).click();
   await expect(page.getByText(/assinatura PDF válida/)).toBeVisible();
-  await arquivo.setInputFiles({
-    name: "assinatura-contrato.pdf",
-    mimeType: "application/pdf",
-    buffer: pdf,
-  });
+  const caminhoPdf = testInfo.outputPath("assinatura-contrato.pdf");
+  await mkdir(dirname(caminhoPdf), { recursive: true });
+  await writeFile(caminhoPdf, pdf);
+  await arquivo.setInputFiles(caminhoPdf);
   await page.getByRole("button", { name: "Anexar PDF" }).click();
   await expect(
     page.getByText("PDF assinado anexado.", { exact: true }),

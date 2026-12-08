@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
 import { isUuid } from "@/lib/chamados";
+import { calcularCidr } from "@/lib/cidr";
 import { EscolherCliente } from "../componentes";
 import { buscarBloco, inventarioDoCliente, listarClientes } from "../dados";
 import { SubredeForm } from "../forms";
@@ -9,7 +10,12 @@ import { SubredeForm } from "../forms";
 export default async function EditarBloco({
   searchParams,
 }: {
-  searchParams: Promise<{ cliente?: string; pai?: string; editar?: string }>;
+  searchParams: Promise<{
+    cliente?: string;
+    pai?: string;
+    editar?: string;
+    prefixo?: string;
+  }>;
 }) {
   const { supabase } = await requireAccess(true);
   const params = await searchParams;
@@ -45,7 +51,7 @@ export default async function EditarBloco({
       <div className="page-heading">
         <div>
           <Link href={pai ? "/ipam/" + pai.id : "/ipam"}>
-            ← {pai ? pai.prefixo : "IPAM"}
+            ← {pai ? <code>{pai.prefixo}</code> : "IPAM"}
           </Link>
           <h1>
             {rede
@@ -67,6 +73,11 @@ export default async function EditarBloco({
         cliente={cliente}
         rede={rede}
         pai={pai}
+        prefixoInicial={
+          pai && !rede && typeof params.prefixo === "string"
+            ? calcularCidr(params.prefixo)?.cidr
+            : undefined
+        }
         secoes={inventario.secoes}
         vrfs={inventario.vrfs}
         equipamentos={inventario.equipamentos}

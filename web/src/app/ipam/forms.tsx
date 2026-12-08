@@ -76,6 +76,7 @@ export function SubredeForm({
   vrfs,
   equipamentos,
   vlans,
+  prefixoInicial,
 }: {
   cliente: string;
   pai?: Subrede;
@@ -84,6 +85,7 @@ export function SubredeForm({
   vrfs: Opcao[];
   equipamentos: Opcao[];
   vlans: Opcao[];
+  prefixoInicial?: string;
 }) {
   const [estado, acao, pendente] = useActionState(
     salvarSubrede.bind(null, cliente, pai?.id ?? null, rede?.id ?? null),
@@ -98,8 +100,9 @@ export function SubredeForm({
         <label>
           Prefixo
           <input
+            className="font-mono"
             name="prefixo"
-            defaultValue={valor("prefixo")}
+            defaultValue={valor("prefixo") || prefixoInicial}
             required
             maxLength={49}
             placeholder="2001:db8::/48"
@@ -122,6 +125,7 @@ export function SubredeForm({
         <label>
           Gateway
           <input
+            className="font-mono"
             name="gateway"
             defaultValue={valor("gateway")}
             maxLength={45}
@@ -201,10 +205,12 @@ export function EnderecoForm({
   bloco,
   endereco,
   sugerido,
+  reservar,
 }: {
   bloco: string;
   endereco?: EnderecoIp;
   sugerido?: string | null;
+  reservar?: boolean;
 }) {
   const [estado, acao, pendente] = useActionState(
     salvarEndereco.bind(null, bloco, endereco?.id ?? null),
@@ -218,6 +224,7 @@ export function EnderecoForm({
         <label>
           Endereço IP
           <input
+            className="font-mono"
             name="endereco"
             defaultValue={
               valor("endereco") || (!endereco ? (sugerido ?? "") : "")
@@ -230,7 +237,7 @@ export function EnderecoForm({
           nome="status"
           rotulo="Estado"
           opcoes={opcoes(estadosEndereco)}
-          valor={valor("status") || "A"}
+          valor={valor("status") || (reservar ? "R" : "A")}
         />
         {[
           ["hostname", "Hostname", 253],
@@ -287,6 +294,7 @@ export function SubdivisaoForm({
           Novo prefixo (/)
           <input
             type="number"
+            className="font-mono"
             name="mascara"
             min={mascara + 1}
             max={bits}

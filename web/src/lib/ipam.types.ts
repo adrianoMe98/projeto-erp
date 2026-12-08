@@ -28,7 +28,7 @@ export type DadosSubrede = {
   localizacao: string;
   observacoes: string;
 };
-export type Subrede = DadosSubrede & { id: string };
+export type Subrede = DadosSubrede & { id: string; criado_em: string | null };
 
 export type DadosEndereco = {
   endereco: string;
@@ -93,6 +93,25 @@ export type FiltroIpam = {
   p_status?: StatusSubrede;
 };
 
+export type LinhaPainelIpam = LinhaIpam & {
+  pai: string | null;
+  vlan: number | null;
+  utilizaveis: string;
+  ocupados: string;
+  livres: string;
+  lacuna: string | null;
+  total_linhas: number;
+};
+export type MetricasIpam = {
+  ativos: number;
+  serie: number[];
+  ptp: number;
+  total_v4: string;
+  ocupados_v4: string;
+  total_v6: string;
+  ocupados_v6: string;
+};
+
 type TabelaInventario<Row extends InventarioBase> = {
   Row: Row;
   Insert: Omit<Row, "id">;
@@ -115,6 +134,24 @@ export type TabelasIpam = {
 };
 type ArgsDivisao = { p_id: string; p_mascara: number; p_quantidade: number };
 export type FuncoesIpam = {
+  ipam_painel_listar: {
+    Args: FiltroIpam & {
+      p_uso?: "ptp" | "ocupados" | "livres";
+      p_mapeavel?: boolean;
+      p_inicio: number;
+      p_tamanho: number;
+    };
+    Returns: LinhaPainelIpam[];
+  };
+  ipam_painel_metricas: {
+    Args: Omit<FiltroIpam, "p_status">;
+    Returns: MetricasIpam[];
+  };
+  ipam_criar_bloco: {
+    Args: { p_dados: Partial<DadosSubrede>; p_fatiar: boolean };
+    Returns: string;
+  };
+  ipam_arquivar: { Args: { p_id: string }; Returns: undefined };
   ipam_listar: { Args: FiltroIpam; Returns: LinhaIpam[] };
   ipam_utilizacao: { Args: { p_id: string }; Returns: UtilizacaoIpam[] };
   ipam_mapa: { Args: { p_id: string }; Returns: CelulaIpam[] };

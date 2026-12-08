@@ -17,7 +17,9 @@ export default async function Subdividir({
     <>
       <div className="page-heading">
         <div>
-          <Link href={"/ipam/" + id}>← {bloco.prefixo}</Link>
+          <Link href={"/ipam/" + id}>
+            ← <code>{bloco.prefixo}</code>
+          </Link>
           <h1>Subdividir bloco</h1>
         </div>
       </div>

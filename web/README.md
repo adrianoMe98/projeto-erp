@@ -181,3 +181,17 @@ configuração e três com Auth/API reais). O Django preservado também aprovou 
 Recuperação de senha por e-mail, gestão de usuários pela interface, CGNAT,
 Pix e importação do legado seguem no plano. A passagem para produção exige
 homologação e um plano de migração dos dados, não apenas a publicação do frontend.
+
+### Padrão visual
+
+Use a estrutura `Workspace` nas áreas autenticadas. Ela inclui navegação, busca
+de rede, identificação da sessão e alternância de tema. O tema inicial é escuro
+e a preferência fica no navegador. Os tokens de `src/app/globals.css` também
+estão disponíveis como classes Tailwind, como `bg-canvas`, `bg-surface`,
+`text-ink`, `text-muted` e `border-line`. Use `font-mono` para IPs, CIDRs,
+máscaras e outros valores técnicos.
+
+No painel IPAM, a capacidade vem dos blocos superiores de cada domínio para
+evitar contagem repetida. O mapa lista até 1.024 endereços por bloco. O fatiamento
+em /24 recebe um IPv4 de /16 a /23 e grava o pai e os filhos em uma única
+transação. A lixeira desativa o bloco e mantém suas alocações e seu histórico.
