@@ -39,6 +39,34 @@ são RouterOS 6, RouterOS 7, iptables e nftables. O histórico mantém o mapa
 de IPs e portas e os dados da geração. A equipe pode liberar ou revogar o
 PDF de cada arquivo no portal do próprio cliente.
 
+## Pix simulado
+
+Em **Financeiro**, abra os lançamentos de um cliente. A equipe pode gerar a
+cobrança a partir de um lançamento aberto e confirmar o pagamento da simulação.
+O cliente consulta as próprias cobranças, com QR Code e código marcados como
+não pagáveis. Uma simulação pendente vale por 24 horas e pode ser renovada
+depois de expirar ou quando o valor do lançamento mudar.
+
+O recurso começa desativado. Para habilitá-lo no stack **local de desenvolvimento**
+depois de aplicar as migrations, execute como administrador do PostgreSQL:
+
+```sql
+update private.pix_simulado_config set habilitado = true;
+```
+
+Para testar a confirmação via webhook, defina `ERP_PIX_WEBHOOK_TOKEN` e
+`ERP_PIX_WEBHOOK_SERVICE_KEY` no ambiente do servidor. Use um token de teste e a
+chave `service_role` do Supabase local. Envie `POST /api/pix/webhooks/simulador`
+com o cabeçalho `X-Simulator-Token` e um JSON com `event_id`, `event_type`
+igual a `pix.paid`, `txid`, `amount` em formato decimal e, opcionalmente,
+`paid_at` como um instante ISO 8601 com fuso. A primeira confirmação retorna
+`new: true` e o reenvio válido do evento retorna `new: false`.
+
+A configuração do banco controla também a consulta e as operações pela API.
+A suíte `npm run test:integration` executa o cenário de Pix quando o simulador
+estiver habilitado no stack local. Os testes SQL exercitam os dois estados em
+uma transação revertida.
+
 ## Instalar e executar
 
 Node.js 22 ou superior (validado com Node 24). Na pasta `web`:

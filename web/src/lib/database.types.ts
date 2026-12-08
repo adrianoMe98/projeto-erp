@@ -1,3 +1,4 @@
+import type { FuncoesPix, StatusPix, TabelasPix } from "./pix.types";
 import type { DestinoCgnat, FuncoesCgnat, TabelasCgnat } from "./cgnat.types";
 import type {
   FuncoesIpam,
@@ -132,7 +133,8 @@ export type Database = {
       };
     } & TabelasIpam &
       TabelasFinanceiro &
-      TabelasCgnat;
+      TabelasCgnat &
+      TabelasPix;
     Views: { [_ in never]: never };
     Functions: {
       saldo_horas: {
@@ -141,7 +143,8 @@ export type Database = {
       };
     } & FuncoesIpam &
       FuncoesFinanceiro &
-      FuncoesCgnat;
+      FuncoesCgnat &
+      FuncoesPix;
     Enums: {
       papel_erp: Papel;
       status_chamado: StatusChamado;
@@ -151,6 +154,7 @@ export type Database = {
       forma_pagamento: FormaPagamento;
       status_pagamento: StatusPagamento;
       destino_cgnat: DestinoCgnat;
+      status_pix_simulado: StatusPix;
     };
     CompositeTypes: { [_ in never]: never };
   };
