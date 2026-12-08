@@ -7,6 +7,10 @@ export default defineConfig({
   webServer: {
     ...webServer,
     url: baseURL + "/login",
-    env: { ...webServer.env, SUPABASE_TEST_SERVICE_KEY: "" },
+    env: {
+      ...webServer.env,
+      SUPABASE_TEST_SERVICE_KEY: "",
+      ERP_CONTRATOS_UPLOAD_KEY: process.env.SUPABASE_TEST_SERVICE_KEY ?? "",
+    },
   },
 });

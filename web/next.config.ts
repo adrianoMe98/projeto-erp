@@ -12,7 +12,12 @@ const config: NextConfig = {
       .filter((host) => /^[a-z0-9][a-z0-9.-]*$/i.test(host)),
   ],
   // Usa a API do compilador fixado no lockfile, com verificação de tipos ativa.
-  experimental: { useTypeScriptCli: false },
+  experimental: {
+    useTypeScriptCli: false,
+    // Reserva espaço para os campos multipart ao receber um PDF de 10 MiB.
+    proxyClientMaxBodySize: "11mb",
+    serverActions: { bodySizeLimit: "11mb" },
+  },
   async headers() {
     return [
       {

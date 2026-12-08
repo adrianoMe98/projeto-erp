@@ -35,6 +35,9 @@ enabled = false
 enabled = false
 
 [storage]
+enabled = true
+
+[storage.s3_protocol]
 enabled = false
 
 [local_smtp]
