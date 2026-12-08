@@ -123,7 +123,7 @@ export default async function DetalheIpam({
       <div className="page-heading">
         <div>
           <Link href={pai?.data ? "/ipam/" + pai.data.id : "/ipam"}>
-            ← {pai?.data?.prefixo ?? "IPAM"}
+            ← {pai?.data ? <code>{pai.data.prefixo}</code> : "IPAM"}
           </Link>
           <h1 className="ipam-prefixo">{rede.prefixo}</h1>
           <p className="muted">
@@ -186,7 +186,7 @@ export default async function DetalheIpam({
             {rede.gateway && (
               <div>
                 <dt>Gateway</dt>
-                <dd>{rede.gateway}</dd>
+                <dd className="font-mono">{rede.gateway}</dd>
               </div>
             )}
             {vlan?.data && (
@@ -320,7 +320,9 @@ export default async function DetalheIpam({
                           <small>{e.descricao}</small>
                         )}
                         {e.observacoes && (
-                          <small className="ipam-texto">{e.observacoes}</small>
+                          <small className="ipam-texto font-mono">
+                            {e.observacoes}
+                          </small>
                         )}
                       </td>
                       <td>
@@ -398,7 +400,7 @@ export default async function DetalheIpam({
                         <td>
                           {evento.resumo}
                           {evento.detalhes.prefixos && (
-                            <small className="ipam-texto">
+                            <small className="ipam-texto font-mono">
                               {evento.detalhes.prefixos.join(", ")}
                             </small>
                           )}

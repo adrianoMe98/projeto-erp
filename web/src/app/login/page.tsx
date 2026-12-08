@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { supabaseConfig } from "@/lib/config";
+import { AlternarTema } from "../tema";
 import { LoginForm } from "./login-form";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export default function Login() {
         <small>Uma nova etapa para o seu ERP.</small>
       </section>
       <section className="login-panel">
+        <AlternarTema />
         <div className="login-card">
           <span className="pill">BEM-VINDO DE VOLTA</span>
           <h2>Acesse sua conta</h2>

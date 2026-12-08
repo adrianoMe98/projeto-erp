@@ -53,6 +53,7 @@ export function InventarioForm({
             <label>
               IP de gerência{" "}
               <input
+                className="font-mono"
                 name="ip_gerencia"
                 maxLength={45}
                 defaultValue={valor("ip_gerencia")}

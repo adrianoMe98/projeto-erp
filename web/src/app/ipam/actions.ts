@@ -1,6 +1,7 @@
 "use server";
 
 import { isIP } from "node:net";
+import { calcularCidr } from "@/lib/cidr";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
@@ -352,4 +353,70 @@ export async function gerarVlans(
   if (error) return erroBanco(error, valores);
   revalidatePath("/ipam/inventario");
   return { mensagem: data === 1 ? "1 VLAN criada." : data + " VLANs criadas." };
+}
+
+export async function criarBlocoPainel(
+  voltar: string,
+  _: EstadoFormularioIpam,
+  form: FormData,
+): Promise<EstadoFormularioIpam> {
+  const { supabase } = await requireAccess(true);
+  const valores = ler(
+    form,
+    "cliente",
+    "prefixo",
+    "secao_id",
+    "vrf_id",
+    "vlan_id",
+    "descricao",
+    "fatiar",
+  );
+  const { cliente, prefixo, secao_id, vrf_id, vlan_id, descricao } = valores;
+  const calculo = calcularCidr(prefixo);
+  const fatiar = valores.fatiar === "on";
+  if (
+    !isUuid(cliente) ||
+    [secao_id, vrf_id, vlan_id].some((id) => id && !isUuid(id))
+  )
+    return { erro: "Confira o cliente e os vínculos do bloco.", valores };
+  if (!calculo || descricao.length > 200)
+    return { erro: "Confira o prefixo CIDR e a finalidade.", valores };
+  if (fatiar && (calculo.fatias < 2 || calculo.fatias > 256))
+    return {
+      erro: "O fatiamento em /24 aceita blocos IPv4 de /16 a /23.",
+      valores,
+    };
+  const { error, data } = await supabase.rpc("ipam_criar_bloco", {
+    p_dados: {
+      cliente_id: cliente,
+      prefixo: calculo.cidr,
+      secao_id: secao_id || null,
+      vrf_id: vrf_id || null,
+      vlan_id: vlan_id || null,
+      descricao,
+    },
+    p_fatiar: fatiar,
+  });
+  if (error) return erroBanco(error, valores);
+  if (!data) return { erro: "O bloco não foi gravado.", valores };
+  revalidatePath("/ipam");
+  const destino = new URL(
+    voltar.startsWith("/ipam?") ? voltar : "/ipam",
+    "http://localhost",
+  );
+  destino.searchParams.set("inspecionar", data);
+  redirect(destino.pathname + destino.search);
+}
+
+export async function arquivarBlocoPainel(
+  id: string,
+  _: EstadoFormularioIpam,
+): Promise<EstadoFormularioIpam> {
+  const { supabase } = await requireAccess(true);
+  if (!isUuid(id)) return { erro: "Bloco inválido." };
+  const { error } = await supabase.rpc("ipam_arquivar", { p_id: id });
+  if (error) return erroBanco(error, {});
+  revalidatePath("/ipam");
+  revalidatePath("/ipam/" + id);
+  return { mensagem: "Bloco desativado." };
 }

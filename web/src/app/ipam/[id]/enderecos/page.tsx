@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
@@ -10,11 +11,11 @@ export default async function EditarEndereco({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ editar?: string }>;
+  searchParams: Promise<{ editar?: string; ip?: string; estado?: string }>;
 }) {
   const { supabase } = await requireAccess(true);
   const { id } = await params;
-  const { editar } = await searchParams;
+  const { editar, ip, estado } = await searchParams;
   const bloco = await buscarBloco(supabase, id);
   if (editar && !isUuid(editar)) notFound();
   const [registro, utilizacao] = await Promise.all([
@@ -35,7 +36,9 @@ export default async function EditarEndereco({
     <>
       <div className="page-heading">
         <div>
-          <Link href={"/ipam/" + id}>← {bloco.prefixo}</Link>
+          <Link href={"/ipam/" + id}>
+            ← <code>{bloco.prefixo}</code>
+          </Link>
           <h1>{editar ? "Editar endereço IP" : "Cadastrar endereço IP"}</h1>
         </div>
       </div>
@@ -47,7 +50,12 @@ export default async function EditarEndereco({
         <EnderecoForm
           bloco={id}
           endereco={registro?.data ?? undefined}
-          sugerido={utilizacao?.data?.proximo_ip}
+          sugerido={
+            typeof ip === "string" && isIP(ip)
+              ? ip
+              : utilizacao?.data?.proximo_ip
+          }
+          reservar={estado === "R"}
         />
       )}
     </>

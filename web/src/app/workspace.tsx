@@ -1,6 +1,17 @@
 import Link from "next/link";
+import {
+  Boxes,
+  ChevronRight,
+  CircleDollarSign,
+  LogOut,
+  Network,
+  Tickets,
+  Users,
+} from "lucide-react";
 import { requireAccess } from "@/lib/auth";
 import { logout } from "@/app/login/actions";
+import { AlternarTema } from "./tema";
+import { BuscaGlobal, RecolherMenu } from "./workspace-controles";
 
 export async function Workspace({
   area,
@@ -10,65 +21,80 @@ export async function Workspace({
   children: React.ReactNode;
 }) {
   const { perfil } = await requireAccess();
+  const links = [
+    {
+      id: "clientes",
+      nome: perfil.papel === "cliente" ? "Minha empresa" : "Clientes",
+      Icone: Users,
+    },
+    { id: "chamados", nome: "Chamados", Icone: Tickets },
+    { id: "ipam", nome: "IPAM", Icone: Network },
+    { id: "financeiro", nome: "Financeiro", Icone: CircleDollarSign },
+  ];
+  const titulo = {
+    clientes: "Gestão de clientes",
+    chamados: "Helpdesk",
+    ipam: "Infraestrutura e IPAM",
+    financeiro: "Contratos e financeiro",
+  }[area];
+
   return (
     <div className="workspace">
       <aside className="sidebar">
-        <Link className="brand" href="/clientes">
-          ERP<span>GESTÃO E OPERAÇÕES</span>
-        </Link>
-        <div className="nav-title">ÁREA DE TRABALHO</div>
-        <nav aria-label="Área de trabalho">
-          <Link
-            className={area === "clientes" ? "nav-link active" : "nav-link"}
-            href="/clientes"
-          >
-            <span aria-hidden="true">◉</span>
-            <span>
-              {perfil.papel === "cliente" ? "Minha empresa" : "Clientes"}
+        <div className="sidebar-heading">
+          <Link className="workspace-brand" aria-label="ERP" href="/clientes">
+            <span className="brand-icon">
+              <Boxes size={20} aria-hidden />
+            </span>
+            <span className="brand-text">
+              <strong>ERP</strong>
+              <small>GESTÃO E OPERAÇÕES</small>
             </span>
           </Link>
-          <Link
-            className={area === "chamados" ? "nav-link active" : "nav-link"}
-            href="/chamados"
-          >
-            <span aria-hidden="true">▤</span>
-            <span>Chamados</span>
-          </Link>
-          <Link
-            className={area === "ipam" ? "nav-link active" : "nav-link"}
-            href="/ipam"
-          >
-            <span aria-hidden="true">▦</span>
-            <span>IPAM</span>
-          </Link>
-          <Link
-            className={area === "financeiro" ? "nav-link active" : "nav-link"}
-            href="/financeiro"
-          >
-            <span aria-hidden="true">▧</span>
-            <span>Financeiro</span>
-          </Link>
+          <RecolherMenu />
+        </div>
+        <div className="nav-title">ÁREA DE TRABALHO</div>
+        <nav id="menu-workspace" aria-label="Área de trabalho">
+          {links.map(({ id, nome, Icone }) => (
+            <Link
+              key={id}
+              className={id === area ? "nav-link active" : "nav-link"}
+              href={"/" + id}
+              aria-current={id === area ? "page" : undefined}
+              aria-label={nome}
+              title={nome}
+            >
+              <Icone size={18} aria-hidden />
+              <span>{nome}</span>
+            </Link>
+          ))}
         </nav>
       </aside>
       <div className="workspace-main">
         <header className="topbar">
-          <span>
-            {
-              {
-                clientes: "Gestão de clientes",
-                chamados: "Helpdesk",
-                ipam: "Infraestrutura e IPAM",
-                financeiro: "Contratos e financeiro",
-              }[area]
-            }
-          </span>
-          <div>
-            <span className="avatar">
-              {perfil.nome.slice(0, 1).toUpperCase()}
+          <div className="topbar-breadcrumb">
+            <span>Área de trabalho</span>
+            <ChevronRight size={14} aria-hidden />
+            <strong>{titulo}</strong>
+          </div>
+          <div className="topbar-tools">
+            <BuscaGlobal />
+            <AlternarTema />
+            <span className="topbar-account">
+              <span className="avatar" aria-hidden>
+                {perfil.nome.slice(0, 1).toUpperCase()}
+              </span>
+              <span>{perfil.nome}</span>
             </span>
-            <span>{perfil.nome}</span>
             <form action={logout}>
-              <button className="text-button">Sair</button>
+              <button
+                className="icon-button sair"
+                aria-label="Sair"
+                title="Sair"
+              >
+                <LogOut size={16} aria-hidden />
+                <span>Sair</span>
+              </button>
             </form>
           </div>
         </header>

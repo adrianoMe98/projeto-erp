@@ -7,3 +7,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Padrão visual
+
+- Use `Workspace` para a navegação das áreas autenticadas do Next.js.
+- Reutilize os tokens de cor e tipografia em `src/app/globals.css` e as classes
+  do Tailwind. As telas novas devem respeitar os temas claro e escuro.
+- Use `font-mono` em endereços IP, prefixos CIDR, máscaras e cálculos de rede.
+- Confira a navegação e os formulários em desktop e em uma largura móvel.
+  Consulte a seção Padrão visual de `README.md`.
