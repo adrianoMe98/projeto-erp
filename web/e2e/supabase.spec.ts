@@ -62,16 +62,22 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   for (const id of users) await admin.auth.admin.deleteUser(id);
   if (clients.length) {
-    const chamados = await admin
-      .from("chamados")
-      .delete()
-      .in("cliente_id", clients);
-    if (chamados.error) throw chamados.error;
-    const equipamentos = await admin
-      .from("equipamentos")
-      .delete()
-      .in("cliente_id", clients);
-    if (equipamentos.error) throw equipamentos.error;
+    for (const tabela of [
+      "historico_ipam",
+      "enderecos_ip",
+      "subredes",
+      "vlans",
+      "secoes_ipam",
+      "vrfs",
+      "chamados",
+      "equipamentos",
+    ]) {
+      const resultado = await admin
+        .from(tabela)
+        .delete()
+        .in("cliente_id", clients);
+      if (resultado.error) throw resultado.error;
+    }
     const { error } = await admin.from("clientes").delete().in("id", clients);
     if (error) throw error;
   }
@@ -81,6 +87,22 @@ async function login(page: Page, email: string) {
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByRole("button", { name: /Entrar na plataforma/ }).click();
+}
+
+async function equipeApi() {
+  const equipe = createClient(
+    url,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      auth: { persistSession: false, autoRefreshToken: false },
+    },
+  );
+  const sessao = await equipe.auth.signInWithPassword({
+    email: teamEmail,
+    password,
+  });
+  if (sessao.error) throw sessao.error;
+  return equipe;
 }
 
 test("equipe autentica, cria, encontra e edita um cadastro", async ({
@@ -251,23 +273,7 @@ test("duas conclusões concorrentes geram um único apontamento em PostgreSQL", 
     .single();
   if (error) throw error;
 
-  const equipes = await Promise.all(
-    [1, 2].map(async () => {
-      const equipe = createClient(
-        url,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-        {
-          auth: { persistSession: false, autoRefreshToken: false },
-        },
-      );
-      const login = await equipe.auth.signInWithPassword({
-        email: teamEmail,
-        password,
-      });
-      if (login.error) throw login.error;
-      return equipe;
-    }),
-  );
+  const equipes = await Promise.all([equipeApi(), equipeApi()]);
   const conclusoes = await Promise.all(
     equipes.map((equipe) =>
       equipe
@@ -288,4 +294,125 @@ test("duas conclusões concorrentes geram um único apontamento em PostgreSQL", 
     .eq("chamado_id", chamado.id);
   if (apontamentos.error) throw apontamentos.error;
   expect(apontamentos.data).toEqual([{ origem: "cronometro", tempo_gasto: 1 }]);
+});
+
+test("equipe cria inventário, subdivide IPv6 e documenta IP com consulta isolada do cliente", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const inventario = "/ipam/inventario?cliente=" + clients[0];
+  const secao = "Backbone " + suffix;
+  const vrf = "Transporte " + suffix;
+  const hostname = "onu-" + suffix;
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto(inventario + "&tipo=secoes_ipam");
+  await page.getByLabel("Nome", { exact: true }).fill(secao);
+  await page.getByRole("button", { name: "Salvar cadastro" }).click();
+  await expect(page.getByRole("cell", { name: secao })).toBeVisible();
+  await page.getByRole("link", { name: "VRFs", exact: true }).click();
+  await page.getByLabel("Route Distinguisher").fill("65000:32");
+  await page.getByLabel("Nome", { exact: true }).fill(vrf);
+  await page.getByRole("button", { name: "Salvar cadastro" }).click();
+  await expect(page.getByRole("cell", { name: vrf })).toBeVisible();
+  await page.getByRole("link", { name: "VLANs", exact: true }).click();
+  await page.getByLabel("VLAN inicial").fill("300");
+  await page.getByLabel("VLAN final").fill("302");
+  await page.getByLabel("Nome base").fill("Fibra");
+  await page.getByRole("button", { name: "Gerar VLANs", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("3 VLANs criadas.");
+
+  await page.goto("/ipam/bloco?cliente=" + clients[0]);
+  await page.getByLabel("Prefixo", { exact: true }).fill("2001:db8::/32");
+  await page.getByLabel("Estado", { exact: true }).selectOption("C");
+  await page
+    .getByLabel("Seção", { exact: true })
+    .selectOption({ label: secao });
+  await page.getByLabel("VRF", { exact: true }).selectOption({ label: vrf });
+  await page
+    .getByLabel("VLAN", { exact: true })
+    .selectOption({ label: "300 · Fibra-300" });
+  await page.getByRole("button", { name: "Salvar bloco" }).click();
+  await expect(
+    page.getByRole("heading", { name: "2001:db8::/32" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Subdividir", exact: true }).click();
+  await page.getByLabel("Novo prefixo (/)").fill("48");
+  await page.getByLabel("Quantidade de blocos").fill("2");
+  await page.getByRole("button", { name: "Ver prévia" }).click();
+  await expect(
+    page.getByRole("status").getByText("2001:db8::/48", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Alocar blocos" }).click();
+  await expect(page.getByText("Subdivisão", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "2001:db8::/48", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "2001:db8::/48" }),
+  ).toBeVisible();
+  const detalhe = page.url();
+  await page.getByRole("link", { name: "+ Endereço IP" }).click();
+  await expect(page.getByLabel("Endereço IP", { exact: true })).toHaveValue(
+    "2001:db8::",
+  );
+  await page.getByLabel("Endereço IP", { exact: true }).fill("2001:db8::1");
+  await page.getByLabel("Hostname", { exact: true }).fill(hostname);
+  await page.getByLabel("Endereço MAC").fill("02-12-34-56-78-9a");
+  await page.getByRole("button", { name: "Salvar endereço" }).click();
+  await expect(page).toHaveURL(detalhe);
+  await expect(page.getByRole("cell", { name: hostname })).toBeVisible();
+
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await login(page, customerEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.getByRole("link", { name: "IPAM", exact: true }).click();
+  await page.getByLabel("Prefixo, IP ou nome").fill(hostname);
+  await page.getByRole("button", { name: "Filtrar" }).click();
+  await expect(
+    page.getByRole("link", { name: /2001:db8::\/48/ }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: /2001:db8::\/48/ }).click();
+  await expect(page.getByRole("cell", { name: hostname })).toBeVisible();
+  await expect(page.getByRole("link", { name: "+ Endereço IP" })).toHaveCount(
+    0,
+  );
+  await page.goto(detalhe + "/subdividir");
+  await expect(page).toHaveURL(/\/clientes$/);
+
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await login(page, otherCustomerEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto(detalhe);
+  await expect(page.getByRole("heading", { name: "404" })).toBeVisible();
+});
+
+test("alocações concorrentes usam blocos distintos e preservam o histórico no PostgreSQL", async () => {
+  const [primeira, segunda] = await Promise.all([equipeApi(), equipeApi()]);
+  const raiz = await primeira.rpc("ipam_salvar_subrede", {
+    p_dados: {
+      cliente_id: clients[0],
+      prefixo: "198.51.100.0/31",
+      descricao: "Concorrência " + suffix,
+      status: "C",
+    },
+  });
+  if (raiz.error) throw raiz.error;
+  const args = { p_id: raiz.data, p_mascara: 32, p_quantidade: 1 };
+  const resultados = await Promise.all(
+    [primeira, segunda].map((equipe) => equipe.rpc("ipam_subdividir", args)),
+  );
+  for (const resultado of resultados)
+    if (resultado.error) throw resultado.error;
+  expect(resultados.flatMap((resultado) => resultado.data).sort()).toEqual([
+    "198.51.100.0/32",
+    "198.51.100.1/32",
+  ]);
+  const esgotado = await primeira.rpc("ipam_subdividir", args);
+  expect(esgotado.error?.code).toBe("22023");
+  const historico = await primeira
+    .from("historico_ipam")
+    .select("id")
+    .eq("subrede_id", raiz.data)
+    .eq("acao", "SPLIT");
+  if (historico.error) throw historico.error;
+  expect(historico.data).toHaveLength(2);
 });

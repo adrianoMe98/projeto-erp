@@ -1,3 +1,10 @@
+import type {
+  FuncoesIpam,
+  StatusEndereco,
+  StatusSubrede,
+  TabelasIpam,
+} from "./ipam.types";
+
 export type Papel = "admin" | "operador" | "cliente";
 export type Cliente = {
   id: string;
@@ -102,7 +109,9 @@ export type Database = {
           Equipamento,
           "cliente_id" | "nome" | "tipo" | "ip_gerencia"
         >;
-        Update: never;
+        Update: Partial<
+          Pick<Equipamento, "nome" | "tipo" | "ip_gerencia" | "ativo">
+        >;
         Relationships: [];
       };
       apontamentos: {
@@ -114,18 +123,20 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
-    };
+    } & TabelasIpam;
     Views: { [_ in never]: never };
     Functions: {
       saldo_horas: {
         Args: { p_cliente_id: string; p_instante?: string };
         Returns: SaldoHoras[];
       };
-    };
+    } & FuncoesIpam;
     Enums: {
       papel_erp: Papel;
       status_chamado: StatusChamado;
       tipo_equipamento: TipoEquipamento;
+      status_subrede: StatusSubrede;
+      status_endereco: StatusEndereco;
     };
     CompositeTypes: { [_ in never]: never };
   };

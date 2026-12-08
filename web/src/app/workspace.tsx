@@ -6,7 +6,7 @@ export async function Workspace({
   area,
   children,
 }: {
-  area: "clientes" | "chamados";
+  area: "clientes" | "chamados" | "ipam";
   children: React.ReactNode;
 }) {
   const { perfil } = await requireAccess();
@@ -34,11 +34,26 @@ export async function Workspace({
             <span aria-hidden="true">▤</span>
             <span>Chamados</span>
           </Link>
+          <Link
+            className={area === "ipam" ? "nav-link active" : "nav-link"}
+            href="/ipam"
+          >
+            <span aria-hidden="true">▦</span>
+            <span>IPAM</span>
+          </Link>
         </nav>
       </aside>
       <div className="workspace-main">
         <header className="topbar">
-          <span>{area === "chamados" ? "Helpdesk" : "Gestão de clientes"}</span>
+          <span>
+            {
+              {
+                clientes: "Gestão de clientes",
+                chamados: "Helpdesk",
+                ipam: "Infraestrutura e IPAM",
+              }[area]
+            }
+          </span>
           <div>
             <span className="avatar">
               {perfil.nome.slice(0, 1).toUpperCase()}
