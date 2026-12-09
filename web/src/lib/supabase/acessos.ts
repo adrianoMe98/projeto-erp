@@ -19,18 +19,15 @@ export function clienteAuth(key?: string) {
 export function destinoParaSenha() {
   const config = supabaseConfig();
   if (!config) return null;
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(
-    new URL(config.url).hostname,
-  );
   const origem =
     process.env.ERP_ORIGEM_PUBLICA?.trim() ||
-    (local ? "http://127.0.0.1:3001" : "");
+    (config.local ? "http://127.0.0.1:3001" : "");
   try {
     const url = new URL(origem);
     if (
       url.username ||
       url.password ||
-      (url.protocol !== "https:" && !(local && url.protocol === "http:"))
+      (url.protocol !== "https:" && !(config.local && url.protocol === "http:"))
     )
       return null;
     return new URL("/login/redefinir", url).href;

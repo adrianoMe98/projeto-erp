@@ -68,7 +68,15 @@ A suíte `npm run test:integration` executa o cenário de Pix quando o simulador
 estiver habilitado no stack local. Os testes SQL exercitam os dois estados em
 uma transação revertida.
 
-## Instalar e executar
+## Executar em Docker
+
+Use [compose.supabase.yml](../compose.supabase.yml) para subir o frontend
+na porta 3001, conectado ao stack local `erp-rewrite`. O
+[roteiro de homologação](../docs/HOMOLOGACAO_SUPABASE.md#iniciar-verificar-e-parar)
+detalha a configuração e os comandos. O Docker instala as dependências e
+monta o build da imagem.
+
+## Desenvolver com Node.js
 
 Node.js 22 ou superior (validado com Node 24). Na pasta `web`:
 
@@ -94,7 +102,8 @@ com a chave `service_role` do mesmo projeto Supabase. O servidor usa essa creden
 após autenticar a equipe e validar o limite de 10 MB e a assinatura do PDF.
 Os downloads usam a sessão de quem acessa e respeitam as políticas do bucket privado.
 
-Na VM que usa a porta 3001, inicie o frontend com `npm run dev -- --port 3001`.
+Para desenvolver na porta 3001, pare o frontend Docker antes de executar
+`npm run dev -- --port 3001`.
 Para acessar o servidor de desenvolvimento pela rede, defina `ERP_DEV_ORIGINS`
 em `.env.local` com os IPs ou nomes de host usados no navegador, separados por vírgula.
 Use somente o host em cada entrada, por exemplo `ERP_DEV_ORIGINS=192.168.1.20`.

@@ -4,6 +4,11 @@ Este pacote é exclusivo para desenvolvimento e homologação da linha 1.3.0. A 
 pacote estável 1.2.0 em outro diretório. A revisão inclui diagnóstico do banco e correções das
 permissões de instalação.
 
+## ERP com Next.js e Supabase
+
+A versão reescrita usa Docker Compose na porta 3001. A configuração e
+o roteiro de testes estão no [guia de homologação](docs/HOMOLOGACAO_SUPABASE.md).
+
 ## Continuidade no Codex
 
 O desenvolvimento está na branch `development`. Leia [AGENTS.md](AGENTS.md) e o
