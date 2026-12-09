@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
 import { isUuid } from "@/lib/chamados";
+import { competenciaMensal, telefoneCobranca } from "@/lib/cobrancas";
 import {
   bucketContratos,
   dataValida,
@@ -59,6 +60,8 @@ export async function salvarPerfil(
     "dia_vencimento",
     "forma_pagamento",
     "observacoes",
+    "recorrencia_inicio",
+    "whatsapp_cobranca",
   );
   const valor_mensalidade = decimalMonetario(values.valor_mensalidade);
   const dia_vencimento = Number(values.dia_vencimento);
@@ -78,11 +81,23 @@ export async function salvarPerfil(
       values,
       error: "Informe um dia de 1 a 31 e uma forma de pagamento válida.",
     };
+  const recorrencia_inicio = competenciaMensal(values.recorrencia_inicio);
+  const whatsapp_cobranca = telefoneCobranca(values.whatsapp_cobranca);
+  if (values.recorrencia_inicio && !recorrencia_inicio)
+    return { values, error: "Informe uma competência inicial válida." };
+  if (values.whatsapp_cobranca && !whatsapp_cobranca)
+    return {
+      values,
+      error:
+        "Informe o WhatsApp com código do país e DDD, como +5585999999999.",
+    };
   const dados = {
     valor_mensalidade,
     dia_vencimento,
     forma_pagamento,
     observacoes: values.observacoes,
+    recorrencia_inicio,
+    whatsapp_cobranca,
   };
   const tabela = supabase.from("financeiro_clientes");
   const { data, error } = existe

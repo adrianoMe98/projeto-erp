@@ -9,6 +9,7 @@ import type {
 import type {
   FormaPagamento,
   FuncoesFinanceiro,
+  LinhaCarteira,
   StatusPagamento,
   TabelasFinanceiro,
 } from "./financeiro.types";
@@ -145,7 +146,9 @@ export type Database = {
       TabelasFinanceiro &
       TabelasCgnat &
       TabelasPix;
-    Views: { [_ in never]: never };
+    Views: {
+      financeiro_carteira: { Row: LinhaCarteira; Relationships: [] };
+    };
     Functions: {
       erp_usuarios: {
         Args: {

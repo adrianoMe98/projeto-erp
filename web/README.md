@@ -28,6 +28,11 @@ e data de pagamento. Use **Modelos de contrato** para criar a minuta com as vari
 exibidas no formulário. A vigência padrão é de um ano, com ajuste de 29 de fevereiro
 para 28 de fevereiro no ano seguinte.
 
+Em **Cobranças mensais**, a equipe seleciona competência e empresa, confere
+os totais por situação e gera mensalidades de perfis com recorrência ativa.
+O [guia de Pix e WhatsApp](../docs/INTEGRACAO_PIX_WHATSAPP.md) apresenta a
+configuração dos lembretes manuais e as opções de integração bancária.
+
 A equipe imprime a minuta em A4 e anexa o PDF assinado pelo cadastro do contrato.
 O portal do cliente mostra seu perfil financeiro, pagamentos e contratos ativos.
 A minuta fica disponível para contratos ainda sem PDF assinado. Os modelos podem
