@@ -11,6 +11,8 @@ var/
 backups/
 output/
 tmp/
+web/
+supabase/
 *.zip
 *.tar.gz
 *.tar.gz.sha256

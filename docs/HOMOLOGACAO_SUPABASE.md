@@ -18,43 +18,63 @@ claro e escuro e repita os fluxos principais no celular.
 
 ## Iniciar, verificar e parar
 
-Use Node.js 22 ou superior e as dependências de `web/package-lock.json`. Os
-comandos de Supabase abaixo partem da raiz. Na VM, após configurar o SMTP
-de teste, use a cópia privada `web/.env.homologacao` como `--workdir` ao
-reiniciar o Supabase.
+A imagem do ERP é compilada a partir de `web/package-lock.json` e executa o
+build standalone do Next.js como usuário sem privilégios. O Docker Compose
+usa a rede `supabase_network_erp-rewrite` criada pelo Supabase CLI. Auth,
+PostgreSQL, API, Storage e Mailpit usam os containers desse stack.
+
+Na VM, o Supabase já está configurado. Em uma instalação nova, use o
+Supabase CLI 3.1.0 a partir da raiz, selecione o destino local e inicialize
+o stack:
 
 ```sh
-web/node_modules/.bin/supabase start
-web/node_modules/.bin/supabase migration list --local
-web/node_modules/.bin/supabase migration up --local
-
-cd web
-npm run build
-npm run start -- --port 3001
+supabase start
+supabase migration list --local
+supabase migration up --local
 ```
 
-Confira o destino local antes de aplicar migrations. Faça um backup antes da
-atualização. Para validar o serviço a partir da VM, execute:
+Para habilitar os e-mails de teste em outra instalação, configure o Auth e
+o Mailpit conforme a seção seguinte. Na VM a cópia privada das configurações
+fica em `web/.env.homologacao`, com o executável do CLI em `bin/supabase`
+nesse diretório. Atualize as migrations e templates da cópia privada a
+partir dos arquivos versionados ao atualizar o stack.
+
+Prepare `web/.env.docker` a partir de `web/.env.docker.example` no primeiro
+deploy e mantenha o arquivo privado. Preencha a chave pública de
+`supabase status` em `ERP_SUPABASE_PUBLISHABLE_KEY`. Use as chaves de
+serviço do projeto local para operações administrativas e a origem
+do frontend em `ERP_ORIGEM_PUBLICA`. O Compose conecta o servidor ao Kong
+pela rede privada e injeta as credenciais somente durante a execução.
+
+Com a configuração já preparada, execute na raiz:
 
 ```sh
+docker compose -f compose.supabase.yml up -d --build --wait
+docker compose -f compose.supabase.yml ps
 curl --fail http://127.0.0.1:3001/health
 ```
 
 O endpoint retorna HTTP 200 quando Auth e PostgreSQL via PostgREST respondem,
-ou HTTP 503 com o componente indisponível. Para parar, encerre o frontend
-com Ctrl+C no terminal em que foi iniciado. Se o Mailpit estiver conectado,
-desconecte-o da rede privada antes de parar o Supabase. A parada preserva
-os volumes. Execute os comandos de parada a partir da raiz:
+ou HTTP 503 com o componente indisponível. Veja os logs e pare o frontend com:
+
+```sh
+docker compose -f compose.supabase.yml logs --tail=100 web
+docker compose -f compose.supabase.yml down
+```
+
+Para parar também o Supabase, encerre primeiro o frontend e desconecte o
+Mailpit, caso esteja conectado. Use `supabase` instalado ou o executável
+em `web/.env.homologacao/bin/supabase` na VM.
 
 ```sh
 docker network disconnect supabase_network_erp-rewrite erp-mailpit-local
-web/node_modules/.bin/supabase stop --project-id erp-rewrite
+supabase stop --project-id erp-rewrite
 ```
 
-Ao reiniciar com a configuração privada, refaça o vínculo do Mailpit conforme
-a seção a seguir.
-O rollback do frontend carrega o build anterior. A recuperação do banco é
-um procedimento separado, ensaiado abaixo.
+A parada preserva os volumes. Ao reiniciar com a configuração privada, use
+`supabase start --workdir web/.env.homologacao`, refaça o vínculo do Mailpit e
+suba o frontend pelo Compose. O rollback do frontend carrega a imagem
+anterior. A recuperação do banco segue o procedimento abaixo.
 
 ## Convites e recuperação por e-mail
 

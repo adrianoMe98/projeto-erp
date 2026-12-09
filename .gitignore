@@ -29,9 +29,12 @@ Thumbs.db
 node_modules/
 .next/
 .next-validation/
+web/.next-backup.*/
+web/.node-modules-pre-tailwind/
 web/next-env.d.ts
 web/.env*
 !web/.env.example
+!web/.env.docker.example
 web/playwright-report/
 web/test-results/
 *.tsbuildinfo

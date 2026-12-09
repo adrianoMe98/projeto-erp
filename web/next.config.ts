@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  output: process.env.ERP_NEXT_STANDALONE === "1" ? "standalone" : undefined,
   distDir:
     process.env.ERP_NEXT_VALIDATION === "1" ? ".next-validation" : ".next",
   poweredByHeader: false,
