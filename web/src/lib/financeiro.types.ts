@@ -1,5 +1,21 @@
 export type FormaPagamento = "PIX" | "BOL" | "TRA";
 export type StatusPagamento = "A" | "T" | "P";
+export type EstadoCarteira = "a_vencer" | "vence_hoje" | "atrasado" | "pago";
+export type LinhaCarteira = {
+  id: string;
+  cliente_id: string;
+  nome_fantasia: string;
+  cliente_ativo: boolean;
+  referencia: string;
+  valor: number;
+  data_vencimento: string;
+  data_pagamento: string | null;
+  mes: string;
+  recorrente: boolean;
+  forma_pagamento: FormaPagamento | null;
+  whatsapp_cobranca: string | null;
+  estado: EstadoCarteira;
+};
 
 export type ResumoFinanceiro = {
   valor_mensalidade: number;
@@ -9,6 +25,8 @@ export type ResumoFinanceiro = {
 export type PerfilFinanceiro = ResumoFinanceiro & {
   cliente_id: string;
   observacoes: string;
+  recorrencia_inicio: string | null;
+  whatsapp_cobranca: string | null;
 };
 export type DadosContratuais = {
   cliente_id: string;
@@ -26,6 +44,7 @@ export type Pagamento = {
   data_vencimento: string;
   data_pagamento: string | null;
   status: StatusPagamento;
+  competencia: string | null;
 };
 export type ModeloContrato = {
   id: string;
@@ -62,10 +81,17 @@ type Tabela<Row, Insert, Update> = {
   Update: Update;
   Relationships: [];
 };
-type PerfilInput = Omit<PerfilFinanceiro, "valor_mensalidade"> & {
+type PerfilInput = Omit<
+  PerfilFinanceiro,
+  "valor_mensalidade" | "recorrencia_inicio" | "whatsapp_cobranca"
+> & {
   valor_mensalidade: string;
+  recorrencia_inicio?: string | null;
+  whatsapp_cobranca?: string | null;
 };
-type PagamentoInput = Omit<Pagamento, "id" | "valor"> & { valor: string };
+type PagamentoInput = Omit<Pagamento, "id" | "valor" | "competencia"> & {
+  valor: string;
+};
 type ContratoInput = Omit<
   Contrato,
   "id" | "arquivo_pdf" | "arquivo_nome" | "data_vencimento"
@@ -104,6 +130,14 @@ export type TabelasFinanceiro = {
   >;
 };
 export type FuncoesFinanceiro = {
+  financeiro_gerar_recorrencias: {
+    Args: { p_mes: string; p_cliente?: string };
+    Returns: number;
+  };
+  financeiro_totais_mes: {
+    Args: { p_mes: string; p_cliente?: string };
+    Returns: { estado: EstadoCarteira; quantidade: number; valor: number }[];
+  };
   financeiro_resumo: {
     Args: { p_cliente: string };
     Returns: ResumoFinanceiro[];

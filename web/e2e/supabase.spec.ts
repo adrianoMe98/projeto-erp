@@ -1209,3 +1209,69 @@ test("convite e recuperação por e-mail, com link de uso único", async ({
     await contexto.close();
   }
 });
+
+test("gera mensalidade, concilia estados e prepara lembrete autorizado", async ({
+  page,
+}) => {
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto("/financeiro/" + clients[0] + "/perfil");
+  await page.getByLabel("Mensalidade (R$)").fill("125,50");
+  await page.getByLabel("Dia de vencimento").fill("31");
+  await page.getByLabel("Primeira competência automática").fill("2032-02");
+  await page
+    .getByLabel("WhatsApp autorizado para cobranças")
+    .fill("+55 (85) 99999-9999");
+  await page.getByRole("button", { name: "Salvar perfil financeiro" }).click();
+  await expect(page).toHaveURL("/financeiro/" + clients[0]);
+  await page.getByRole("link", { name: "Cobranças mensais" }).click();
+  await page.locator('input[type="month"][name="mes"]').fill("2032-02");
+  await page.getByRole("button", { name: "Filtrar" }).click();
+  await expect(page).toHaveURL(/mes=2032-02/);
+  await page.getByRole("button", { name: "Gerar mensalidades" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "1 mensalidade(s) gerada(s).",
+  );
+  const linha = page.getByRole("row").filter({ hasText: "02/2032" });
+  await expect(linha.getByRole("cell", { name: "29/02/2032" })).toBeVisible();
+  await expect(linha.getByRole("cell", { name: "A vencer" })).toBeVisible();
+  const lembrete = new URL(
+    (await linha
+      .getByRole("link", { name: "Abrir WhatsApp" })
+      .getAttribute("href"))!,
+  );
+  expect(lembrete.host).toBe("wa.me");
+  expect(lembrete.pathname).toBe("/5585999999999");
+  expect(lembrete.searchParams.get("text")).toContain("02/2032");
+  await page.getByRole("button", { name: "Gerar mensalidades" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Nenhuma mensalidade nova para esta seleção.",
+  );
+
+  const [equipe, equipe2, cliente] = await Promise.all([
+    equipeApi(),
+    equipeApi(),
+    equipeApi(customerEmail),
+  ]);
+  const args = { p_mes: "2032-03-01", p_cliente: clients[0] };
+  const geracoes = await Promise.all([
+    equipe.rpc("financeiro_gerar_recorrencias", args),
+    equipe2.rpc("financeiro_gerar_recorrencias", args),
+  ]);
+  expect(geracoes.map((resultado) => resultado.error)).toEqual([null, null]);
+  expect(geracoes.map((resultado) => resultado.data).sort()).toEqual([0, 1]);
+  expect((await cliente.from("financeiro_carteira").select("id")).data).toEqual(
+    [],
+  );
+  const baixa = await equipe
+    .from("pagamentos")
+    .update({ status: "P", data_pagamento: "2032-02-29" })
+    .eq("cliente_id", clients[0])
+    .eq("referencia", "02/2032");
+  expect(baixa.error).toBeNull();
+  await page.reload();
+  await expect(linha.getByRole("cell", { name: "Pago" })).toBeVisible();
+  await expect(linha.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(
+    0,
+  );
+});

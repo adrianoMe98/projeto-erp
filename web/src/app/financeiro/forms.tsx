@@ -106,6 +106,33 @@ export function PerfilForm({
           opcoes={opcoes(formasPagamento)}
         />
       </div>
+      <div className="form-grid">
+        <label>
+          Primeira competência automática
+          <input
+            type="month"
+            name="recorrencia_inicio"
+            defaultValue={
+              state.values?.recorrencia_inicio ??
+              perfil?.recorrencia_inicio?.slice(0, 7)
+            }
+          />
+          <small>Deixe em branco para pausar a geração mensal.</small>
+        </label>
+        <label>
+          WhatsApp autorizado para cobranças
+          <input
+            name="whatsapp_cobranca"
+            type="tel"
+            maxLength={24}
+            placeholder="+5585999999999"
+            defaultValue={
+              state.values?.whatsapp_cobranca ?? perfil?.whatsapp_cobranca ?? ""
+            }
+          />
+          <small>Preencha com o número que autorizou receber lembretes.</small>
+        </label>
+      </div>
       <label>
         Observações internas
         <textarea

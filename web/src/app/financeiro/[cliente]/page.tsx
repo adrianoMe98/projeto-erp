@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Paginacao } from "@/app/ipam/componentes";
+import { estadoDaCobranca, estadosCarteira } from "@/lib/cobrancas";
 import {
   dataBrasileira,
+  dataRecife,
   estadosPagamento,
   formasPagamento,
   isStatusPagamento,
@@ -33,13 +35,18 @@ export default async function FinanceiroCliente({
   const paginaPagamentos = paginacao(filtros.pagamentos);
   const paginaContratos = paginacao(filtros.contratos);
   const tamanho = 20;
+  const hoje = dataRecife();
   let extrato = supabase
     .from("pagamentos")
     .select("*", { count: "exact" })
     .eq("cliente_id", cliente)
     .order("data_vencimento", { ascending: false })
     .order("id");
-  if (status) extrato = extrato.eq("status", status);
+  if (status === "P") extrato = extrato.eq("status", "P");
+  if (status === "T")
+    extrato = extrato.neq("status", "P").lt("data_vencimento", hoje);
+  if (status === "A")
+    extrato = extrato.neq("status", "P").gte("data_vencimento", hoje);
   const [financeiro, pagamentos, contratos, pix] = await Promise.all([
     supabase.rpc("financeiro_resumo", { p_cliente: cliente }).maybeSingle(),
     extrato.range(
@@ -87,6 +94,12 @@ export default async function FinanceiroCliente({
         </div>
         {equipe && (
           <div className="financeiro-acoes">
+            <Link
+              className="button"
+              href={"/financeiro/cobrancas?cliente=" + cliente}
+            >
+              Cobranças mensais
+            </Link>
             <Link className="button secondary" href="/financeiro">
               Trocar cliente
             </Link>
@@ -257,6 +270,7 @@ export default async function FinanceiroCliente({
                 <tbody>
                   {pagamentos.data.map((pagamento) => {
                     const cobranca = porPagamento.get(pagamento.id);
+                    const estado = estadoDaCobranca(pagamento, hoje);
                     const gerar =
                       equipe &&
                       pagamento.status !== "P" &&
@@ -282,7 +296,7 @@ export default async function FinanceiroCliente({
                                 : "badge gray"
                             }
                           >
-                            {estadosPagamento[pagamento.status]}
+                            {estadosCarteira[estado]}
                           </span>
                         </td>
                         {pix.data && (

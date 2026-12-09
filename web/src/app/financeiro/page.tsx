@@ -20,9 +20,14 @@ export default async function Financeiro({
     <>
       <div className="page-heading">
         <h1>Contratos e financeiro</h1>
-        <Link className="button secondary" href="/financeiro/modelos">
-          Modelos de contrato
-        </Link>
+        <div className="financeiro-acoes">
+          <Link className="button" href="/financeiro/cobrancas">
+            Cobranças mensais
+          </Link>
+          <Link className="button secondary" href="/financeiro/modelos">
+            Modelos de contrato
+          </Link>
+        </div>
       </div>
       <EscolherCliente
         clientes={clientes}
