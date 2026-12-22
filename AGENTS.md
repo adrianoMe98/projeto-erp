@@ -3,6 +3,20 @@
 Estas instruções valem para todo o repositório. A comunicação com Adriano e os textos da
 interface devem ser em português do Brasil.
 
+## Governança de engenharia
+
+- Leia o [Padrão Adriano v1.0](docs/GOVERNANCA.md) antes de alterar o projeto.
+  Ele se aplica ao ERP legado e à reescrita. Preserve também as regras
+  específicas dos diretórios em que trabalhar.
+- Em mudanças que tratem dados pessoais ou integrem serviços externos,
+  atualize o [inventário inicial de dados](docs/PRIVACIDADE_ERP.md) e registre
+  as decisões de privacidade e segurança que precisem da revisão do responsável.
+- Para entregar uma mudança, registre as evidências e os limites da validação
+  no [modelo de PR](.github/pull_request_template.md). A autorização para
+  publicar uma versão, fazer merge ou alterar produção é específica a cada ação.
+- Consulte o [plano de melhorias](docs/PLANO_MELHORIAS.md) ao retomar a reescrita.
+  As propostas ali registradas dependem da priorização de Adriano.
+
 ## Estado e fluxo de trabalho
 
 - A linha atual é `1.3.0-dev.3`, importada para `development`. Leia

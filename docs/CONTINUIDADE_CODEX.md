@@ -2,6 +2,11 @@
 
 Registro de importação: 30/10/2026. Responsável pelo projeto: Adriano.
 
+Desde 22/12/2026, o [Padrão Adriano v1.0](GOVERNANCA.md) orienta as mudanças
+no legado e na reescrita. Consulte o [plano de melhorias do ERP](PLANO_MELHORIAS.md)
+para retomar a evolução do Supabase e o [inventário inicial de dados](PRIVACIDADE_ERP.md)
+para mudanças com impacto em privacidade.
+
 ## Reescrita iniciada em 11/11/2026
 
 Adriano solicitou reescrever o ERP usando Supabase. A primeira etapa está na branch
@@ -198,7 +203,7 @@ com `DEBUG=0`. Apenas a etapa dos testes funcionais HTTP desativa o redirecionam
 HTTPS. O check de segurança de produção continua com HTTPS obrigatório, cookies seguros e
 HSTS habilitados. Não há novas migrations nesses ajustes.
 
-## Próxima tarefa sugerida
+## Próxima tarefa registrada na importação da linha Django
 
 Confirmar o healthcheck da dev.3 em `http://IP-DO-HOMELAB:8021/health/` e homologar o IPAM:
 hierarquia e subdivisão IPv4/IPv6, VRFs, blocos livres, permissões e isolamento entre clientes.

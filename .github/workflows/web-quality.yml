@@ -5,6 +5,12 @@ on:
   pull_request:
     paths: ["web/**", "supabase/**", ".github/workflows/web-quality.yml"]
 
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -14,6 +20,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
