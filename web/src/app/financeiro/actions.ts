@@ -62,6 +62,7 @@ export async function salvarPerfil(
     "observacoes",
     "recorrencia_inicio",
     "whatsapp_cobranca",
+    "telegram_cobranca",
   );
   const valor_mensalidade = decimalMonetario(values.valor_mensalidade);
   const dia_vencimento = Number(values.dia_vencimento);
@@ -82,6 +83,13 @@ export async function salvarPerfil(
       error: "Informe um dia de 1 a 31 e uma forma de pagamento válida.",
     };
   const recorrencia_inicio = competenciaMensal(values.recorrencia_inicio);
+  const telegram_cobranca = telefoneCobranca(values.telegram_cobranca);
+  if (values.telegram_cobranca && !telegram_cobranca)
+    return {
+      values,
+      error:
+        "Informe o Telegram com código do país e DDD, como +5585999999999.",
+    };
   const whatsapp_cobranca = telefoneCobranca(values.whatsapp_cobranca);
   if (values.recorrencia_inicio && !recorrencia_inicio)
     return { values, error: "Informe uma competência inicial válida." };
@@ -98,6 +106,7 @@ export async function salvarPerfil(
     observacoes: values.observacoes,
     recorrencia_inicio,
     whatsapp_cobranca,
+    telegram_cobranca,
   };
   const tabela = supabase.from("financeiro_clientes");
   const { data, error } = existe

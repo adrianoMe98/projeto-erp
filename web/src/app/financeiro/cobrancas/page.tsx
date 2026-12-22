@@ -6,32 +6,95 @@ import { isUuid } from "@/lib/chamados";
 import {
   competenciaMensal,
   estadosCarteira,
+  linkLembrete,
   mensagemCobranca,
 } from "@/lib/cobrancas";
 import { dataBrasileira, dataRecife, reais } from "@/lib/financeiro";
-import type { EstadoCarteira, LinhaCarteira } from "@/lib/financeiro.types";
+import type {
+  EstadoCarteira,
+  LinhaCarteira,
+  Lembrete,
+} from "@/lib/financeiro.types";
 import { paginacao } from "@/lib/ipam";
+import {
+  chaveRecebimento,
+  configuracaoTelegram,
+  pixDoServidor,
+} from "@/lib/lembretes";
+import { FormChave } from "./preferencias";
 import { GerarMensalidades } from "./gerar";
 
 const rota = "/financeiro/cobrancas";
 
-function WhatsApp({ item }: { item: LinhaCarteira }) {
-  if (item.estado === "pago" || !item.cliente_ativo || !item.whatsapp_cobranca)
-    return null;
-  const chave =
-    item.forma_pagamento === "PIX"
-      ? process.env.ERP_PIX_CHAVE_RECEBIMENTO?.trim()
-      : undefined;
-  const msg = mensagemCobranca({ ...item, estado: item.estado }, chave);
-  const href =
-    "https://wa.me/" +
-    item.whatsapp_cobranca.slice(1) +
-    "?text=" +
-    encodeURIComponent(msg);
+function AcoesLembrete({
+  item,
+  contato,
+  chave,
+}: {
+  item: LinhaCarteira;
+  contato?: Lembrete;
+  chave: string | null;
+}) {
+  if (item.estado === "pago" || !item.cliente_ativo) return null;
+  const perfil = "/financeiro/" + item.cliente_id + "/perfil";
+  const pix = item.forma_pagamento === "PIX";
+  const resultado = {
+    reservado: "Sem confirmação",
+    aceito: "Aceito pelo Telegram",
+    recusado: "Recusado pelo Telegram",
+    incerto: "Envio incerto",
+  };
+  const texto = mensagemCobranca(
+    { ...item, estado: item.estado },
+    pix && chave ? chave : undefined,
+  );
+  const whatsapp =
+    item.whatsapp_cobranca &&
+    linkLembrete("whatsapp", item.whatsapp_cobranca, texto);
+  const telegram =
+    contato?.telegram_cobranca &&
+    linkLembrete("telegram", contato.telegram_cobranca, texto);
+
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      Abrir WhatsApp
-    </a>
+    <div className="grid gap-1">
+      {contato?.resultado && contato.ultimo_dia && (
+        <small>
+          {resultado[contato.resultado]} em {dataBrasileira(contato.ultimo_dia)}
+        </small>
+      )}
+      {contato?.avisos && item.recorrente && (
+        <Link href={perfil}>
+          Telegram · {contato.avisos} avisos configurados
+        </Link>
+      )}
+      {pix && !chave ? (
+        <a href="#lembretes">Chave Pix pendente</a>
+      ) : !whatsapp && !telegram ? (
+        <Link href={perfil}>Configurar contatos</Link>
+      ) : (
+        <details>
+          <summary className="cursor-pointer font-semibold">
+            Revisar lembrete
+          </summary>
+          <div className="mt-2 grid gap-2 md:w-60">
+            <span className="whitespace-pre-line wrap-anywhere">{texto}</span>
+            <small>
+              Confira o destinatário e confirme o envio no aplicativo.
+            </small>
+            {whatsapp && (
+              <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+                Abrir WhatsApp
+              </a>
+            )}
+            {telegram && (
+              <a href={telegram} target="_blank" rel="noopener noreferrer">
+                Abrir Telegram
+              </a>
+            )}
+          </div>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -45,7 +108,7 @@ export default async function Cobrancas({
     pagina?: string;
   }>;
 }) {
-  const { supabase } = await requireAccess(true);
+  const { supabase, perfil } = await requireAccess(true);
   const filtros = await searchParams;
   const mes =
     competenciaMensal(filtros.mes) ?? dataRecife().slice(0, 7) + "-01";
@@ -64,7 +127,7 @@ export default async function Cobrancas({
     .eq("mes", mes);
   if (cliente) consulta = consulta.eq("cliente_id", cliente);
   if (estado) consulta = consulta.eq("estado", estado);
-  const [lancamentos, totais, clientes] = await Promise.all([
+  const [lancamentos, totais, clientes, chave] = await Promise.all([
     consulta
       .order("data_vencimento")
       .order("id")
@@ -74,9 +137,18 @@ export default async function Cobrancas({
       p_cliente: cliente || undefined,
     }),
     listarClientes(supabase),
+    chaveRecebimento(supabase),
   ]);
   if (lancamentos.error || totais.error)
     throw new Error("Não foi possível consultar as cobranças mensais.");
+  const lembretes = await supabase.rpc("financeiro_lembretes", {
+    p_pagamentos: lancamentos.data.map((item) => item.id),
+  });
+  if (lembretes.error)
+    throw new Error("Não foi possível consultar os lembretes.");
+  const contatos = new Map(
+    lembretes.data.map((item) => [item.pagamento_id, item]),
+  );
   const totaisPorEstado = new Map(
     totais.data.map((item) => [item.estado, item]),
   );
@@ -142,7 +214,7 @@ export default async function Cobrancas({
         </section>
         <section
           aria-label="Resumo das cobranças"
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          className="carteira-totais grid grid-cols-2 gap-3 xl:grid-cols-4"
         >
           {Object.entries(estadosCarteira).map(([id, nome]) => {
             const total = totaisPorEstado.get(id as EstadoCarteira);
@@ -152,15 +224,71 @@ export default async function Cobrancas({
                 <strong className="text-xl">
                   {reais(Number(total?.valor ?? 0))}
                 </strong>
-                <span>{total?.quantidade ?? 0} lançamento(s)</span>
+                <span>
+                  {total?.quantidade ?? 0}{" "}
+                  {total?.quantidade === 1 ? "lançamento" : "lançamentos"}
+                </span>
               </Link>
             );
           })}
         </section>
+        <section
+          className="form-card grid gap-2"
+          id="lembretes"
+          aria-label="Lembretes de pagamento"
+        >
+          <div className="financeiro-acoes">
+            <h2 className="m-0">Lembretes de pagamento</h2>
+            <span className={chave ? "badge green" : "badge gray"}>
+              {chave ? "Pix configurado" : "Chave Pix pendente"}
+            </span>
+            <span className="badge gray">
+              {configuracaoTelegram() ? "Bot configurado" : "Bot desligado"}
+            </span>
+          </div>
+          <p className="muted m-0 text-sm">
+            Cadastre os contatos autorizados no perfil financeiro. Revise cada
+            mensagem e confirme o envio no WhatsApp ou Telegram.
+            {cliente && (
+              <>
+                {" "}
+                <Link href={"/financeiro/" + cliente + "/perfil"}>
+                  Editar contatos e agendamento
+                </Link>
+              </>
+            )}
+          </p>
+          {chave && perfil.papel === "admin" && (
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold">
+                Conferir chave Pix
+              </summary>
+              <p className="mt-2 mb-0 wrap-anywhere">{chave}</p>
+            </details>
+          )}
+          {pixDoServidor() ? (
+            <small>
+              {chave
+                ? "A chave é gerenciada pelo servidor."
+                : "Revise a chave Pix no servidor. Use uma chave aleatória, e-mail ou telefone com DDI."}
+            </small>
+          ) : perfil.papel === "admin" ? (
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold">
+                {chave ? "Alterar chave Pix" : "Cadastrar chave Pix"}
+              </summary>
+              <FormChave cadastrada={!!chave} />
+            </details>
+          ) : (
+            !chave && (
+              <small>Peça ao administrador para cadastrar a chave Pix.</small>
+            )
+          )}
+        </section>
         <section className="table-card" aria-label="Lançamentos do mês">
           {lancamentos.data.length ? (
             <div className="table-scroll">
-              <table>
+              <table className="carteira">
                 <thead>
                   <tr>
                     <th>Empresa</th>
@@ -175,25 +303,27 @@ export default async function Cobrancas({
                 <tbody>
                   {lancamentos.data.map((item) => (
                     <tr key={item.id}>
-                      <td>
+                      <td data-coluna="Empresa">
                         <Link href={"/financeiro/" + item.cliente_id}>
                           {item.nome_fantasia}
                         </Link>
                       </td>
-                      <td>
+                      <td data-coluna="Referência">
                         {item.referencia}
                         {item.recorrente && (
                           <small className="block muted">Mensalidade</small>
                         )}
                       </td>
-                      <td>{reais(item.valor)}</td>
-                      <td>{dataBrasileira(item.data_vencimento)}</td>
-                      <td>
+                      <td data-coluna="Valor">{reais(item.valor)}</td>
+                      <td data-coluna="Vencimento">
+                        {dataBrasileira(item.data_vencimento)}
+                      </td>
+                      <td data-coluna="Pagamento">
                         {item.data_pagamento
                           ? dataBrasileira(item.data_pagamento)
                           : "—"}
                       </td>
-                      <td>
+                      <td data-coluna="Situação">
                         <span
                           className={
                             item.estado === "pago"
@@ -204,14 +334,18 @@ export default async function Cobrancas({
                           {estadosCarteira[item.estado]}
                         </span>
                       </td>
-                      <td>
+                      <td data-coluna="Ações">
                         <div className="financeiro-acoes">
                           <Link
                             href={`/financeiro/${item.cliente_id}/pagamento?editar=${item.id}`}
                           >
                             Editar lançamento
                           </Link>
-                          <WhatsApp item={item} />
+                          <AcoesLembrete
+                            item={item}
+                            contato={contatos.get(item.id)}
+                            chave={chave}
+                          />
                         </div>
                       </td>
                     </tr>
