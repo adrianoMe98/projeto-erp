@@ -26,6 +26,7 @@ export type PerfilFinanceiro = ResumoFinanceiro & {
   cliente_id: string;
   observacoes: string;
   recorrencia_inicio: string | null;
+  telegram_cobranca: string | null;
   whatsapp_cobranca: string | null;
 };
 export type DadosContratuais = {
@@ -83,11 +84,15 @@ type Tabela<Row, Insert, Update> = {
 };
 type PerfilInput = Omit<
   PerfilFinanceiro,
-  "valor_mensalidade" | "recorrencia_inicio" | "whatsapp_cobranca"
+  | "valor_mensalidade"
+  | "recorrencia_inicio"
+  | "whatsapp_cobranca"
+  | "telegram_cobranca"
 > & {
   valor_mensalidade: string;
   recorrencia_inicio?: string | null;
   whatsapp_cobranca?: string | null;
+  telegram_cobranca?: string | null;
 };
 type PagamentoInput = Omit<Pagamento, "id" | "valor" | "competencia"> & {
   valor: string;
@@ -129,7 +134,55 @@ export type TabelasFinanceiro = {
     >
   >;
 };
+export type ResultadoTelegram = "reservado" | "aceito" | "recusado" | "incerto";
+export type Lembrete = {
+  pagamento_id: string;
+  telegram_cobranca: string | null;
+  avisos: number | null;
+  ultimo_dia: string | null;
+  resultado: ResultadoTelegram | null;
+};
+export type EnvioTelegram = Pick<
+  LinhaCarteira,
+  "nome_fantasia" | "referencia" | "valor" | "data_vencimento"
+> & {
+  envio_id: string;
+  chat_id: string;
+  etapa: -3 | 0 | 3;
+};
 export type FuncoesFinanceiro = {
+  financeiro_chave_pix: {
+    Args: Record<PropertyKey, never>;
+    Returns: string | null;
+  };
+  financeiro_salvar_pix: { Args: { p_chave: string }; Returns: undefined };
+  financeiro_agendar_telegram: {
+    Args: { p_cliente: string; p_avisos: number; p_codigo?: string };
+    Returns: undefined;
+  };
+  financeiro_avisos_telegram: {
+    Args: { p_cliente: string };
+    Returns: number | null;
+  };
+  financeiro_lembretes: {
+    Args: { p_pagamentos: string[] };
+    Returns: Lembrete[];
+  };
+  telegram_comando: {
+    Args: { p_chat: number; p_comando: "start" | "stop" };
+    Returns: string;
+  };
+  telegram_reservar: {
+    Args: Record<PropertyKey, never>;
+    Returns: EnvioTelegram[];
+  };
+  telegram_finalizar: {
+    Args: {
+      p_envio: string;
+      p_estado: Exclude<ResultadoTelegram, "reservado">;
+    };
+    Returns: undefined;
+  };
   financeiro_gerar_recorrencias: {
     Args: { p_mes: string; p_cliente?: string };
     Returns: number;

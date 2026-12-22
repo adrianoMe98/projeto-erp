@@ -999,6 +999,20 @@ td small {
 .financeiro-form textarea {
   resize: vertical;
 }
+.carteira td {
+  vertical-align: top;
+}
+.carteira td,
+.carteira th {
+  padding-inline: 16px;
+}
+.carteira .badge {
+  white-space: nowrap;
+}
+.carteira-totais a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .financeiro-perfil {
   display: flex;
   flex-wrap: wrap;
@@ -1108,6 +1122,61 @@ td small {
   border: 0;
 }
 @media (max-width: 900px) {
+  .carteira thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .carteira,
+  .carteira tbody {
+    display: block;
+  }
+  .carteira tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .carteira td {
+    border: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .carteira td:first-child {
+    grid-row: 1;
+    grid-column: 1;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .carteira td:not(:first-child, :last-child, :nth-last-child(2))::before {
+    content: attr(data-coluna);
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .carteira td:nth-last-child(2) {
+    grid-row: 1;
+    grid-column: 2;
+    text-align: right;
+  }
+  .carteira td:last-child {
+    grid-column: 1 / -1;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .carteira .financeiro-acoes {
+    display: grid;
+    gap: 12px;
+  }
+  .carteira .financeiro-acoes a,
+  .carteira summary {
+    padding: 5px 0;
+  }
+
   html {
     --sidebar-width: 184px;
   }
@@ -1227,6 +1296,13 @@ td small {
   }
   .form-card {
     padding: 22px;
+  }
+  .carteira-totais .form-card {
+    padding: 14px;
+    font-size: 12px;
+  }
+  .carteira-totais strong {
+    font-size: 16px;
   }
   .welcome {
     padding: 30px 22px;

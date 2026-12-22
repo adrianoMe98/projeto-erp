@@ -30,8 +30,11 @@ para 28 de fevereiro no ano seguinte.
 
 Em **Cobranças mensais**, a equipe seleciona competência e empresa, confere
 os totais por situação e gera mensalidades de perfis com recorrência ativa.
-O [guia de Pix e WhatsApp](../docs/INTEGRACAO_PIX_WHATSAPP.md) apresenta a
-configuração dos lembretes manuais e as opções de integração bancária.
+O administrador cadastra a chave de recebimento. A equipe pode revisar o valor,
+o vencimento e a chave Pix e abrir o WhatsApp ou Telegram do cliente autorizado.
+O [guia de lembretes](../docs/INTEGRACAO_PIX_WHATSAPP.md) explica como ativar
+opcionalmente o bot do Telegram para dois ou três avisos por mensalidade.
+O pagamento continua dependendo de baixa no ERP.
 
 A equipe imprime a minuta em A4 e anexa o PDF assinado pelo cadastro do contrato.
 O portal do cliente mostra seu perfil financeiro, pagamentos e contratos ativos.

@@ -119,6 +119,8 @@ export function PerfilForm({
           />
           <small>Deixe em branco para pausar a geração mensal.</small>
         </label>
+      </div>
+      <div className="form-grid">
         <label>
           WhatsApp autorizado para cobranças
           <input
@@ -130,7 +132,23 @@ export function PerfilForm({
               state.values?.whatsapp_cobranca ?? perfil?.whatsapp_cobranca ?? ""
             }
           />
-          <small>Preencha com o número que autorizou receber lembretes.</small>
+          <small>Use o telefone autorizado para lembretes no WhatsApp.</small>
+        </label>
+        <label>
+          Telegram autorizado para cobranças
+          <input
+            name="telegram_cobranca"
+            type="tel"
+            maxLength={24}
+            placeholder="+5585999999999"
+            defaultValue={
+              state.values?.telegram_cobranca ?? perfil?.telegram_cobranca ?? ""
+            }
+          />
+          <small>
+            Para envio manual, informe o telefone autorizado e localizável no
+            Telegram.
+          </small>
         </label>
       </div>
       <label>

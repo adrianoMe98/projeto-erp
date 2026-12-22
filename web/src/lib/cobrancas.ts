@@ -43,8 +43,34 @@ export function mensagemCobranca(
     atrasado: "está em atraso",
   }[item.estado];
   return [
-    `Olá, equipe de ${item.nome_fantasia}. A cobrança de ${item.referencia} ${situacao}.`,
-    `Valor: ${reais(item.valor)}. Vencimento: ${dataBrasileira(item.data_vencimento)}.`,
-    ...(chavePix ? [`Chave Pix para pagamento: ${chavePix}`] : []),
+    `Olá, equipe de ${item.nome_fantasia.replace(/\s+/g, " ")}!`,
+    `O pagamento de ${item.referencia.replace(/\s+/g, " ")} ${situacao}.`,
+    `Valor de ${reais(item.valor)} com vencimento em ${dataBrasileira(item.data_vencimento)}.`,
+    ...(chavePix ? ["Chave Pix", chavePix] : []),
+    "Se já pagou, desconsidere este lembrete. Obrigado!",
   ].join("\n");
+}
+
+export function chaveParaLembrete(valor: string | null | undefined) {
+  const chave = valor?.trim();
+  if (!chave || chave.length > 77) return null;
+  if (/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(chave))
+    return chave.toLowerCase();
+  if (/^[a-z\d._%+-]+@[a-z\d.-]+\.[a-z]{2,}$/i.test(chave))
+    return chave.toLowerCase();
+  return telefoneCobranca(chave);
+}
+
+export function linkLembrete(
+  canal: "whatsapp" | "telegram",
+  telefone: string,
+  texto: string,
+) {
+  const numero = telefoneCobranca(telefone);
+  if (!numero) return null;
+  const endereco =
+    canal === "telegram"
+      ? "https://t.me/" + numero
+      : "https://wa.me/" + numero.slice(1);
+  return endereco + "?text=" + encodeURIComponent(texto);
 }
