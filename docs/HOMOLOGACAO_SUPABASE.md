@@ -5,6 +5,10 @@ e 54322 para o PostgreSQL do projeto local `erp-rewrite`. Teste com duas empresa
 fictícias e contas separadas de administrador, operador e cliente. Use os temas
 claro e escuro e repita os fluxos principais no celular.
 
+Antes de propor uma versão para produção, registre o ambiente, a versão testada,
+os resultados, os testes pendentes e os riscos no PR. Siga as etapas aplicáveis
+em [Governança de engenharia](GOVERNANCA.md#entrega-e-revisão).
+
 | Módulo | O que conferir |
 | --- | --- |
 | Acesso e portal | Entre com cada papel. Convide uma conta, defina a primeira senha pelo e-mail de teste, recupere a senha e tente reutilizar o link. Vincule uma conta pendente, desative-a com uma sessão aberta e confira o bloqueio ao atualizar a página. |
