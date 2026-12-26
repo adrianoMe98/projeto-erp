@@ -27,3 +27,18 @@ ativá-lo com dados reais, confirme as condições do provedor, o cadastro receb
 os dados compartilhados e o tratamento dos retornos. A adoção da Cloud API do
 WhatsApp fica como decisão posterior, conforme a necessidade de automatizar
 esse canal e as condições da Meta.
+
+
+## Implementação de 26 de dezembro de 2026
+
+- Financeiro recebeu painel de carteira e caixa com filtro mensal, despesas,
+  renovação de contratos, relatório de horas e histórico de lembretes.
+- Pix Orders está disponível para cadastros fictícios no Supabase local
+  quando as credenciais de teste estão configuradas. A validação com uma conta
+  real de teste do provedor depende dessas credenciais.
+- A instalação como aplicativo usa manifesto e ícones e requer origem
+  segura. Monitoramento tem entrada opcional para Alertmanager com
+  lista de equipamentos explícita.
+- O script de backup e as unidades de agendamento estão disponíveis. A
+  ativação do timer depende do destino, espaço e política de retenção do
+  ambiente. [Roteiro de operação](OPERACAO_MELHORIAS_ERP.md)

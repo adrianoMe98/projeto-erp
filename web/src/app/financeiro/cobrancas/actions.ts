@@ -97,3 +97,24 @@ export async function agendarTelegram(
         : "Lembretes agendados pelo Telegram.",
   };
 }
+
+export async function registrarLembrete(
+  pagamento: string,
+  _: Resposta,
+  form: FormData,
+): Promise<Resposta> {
+  const { supabase } = await requireAccess(true);
+  const canal = form.get("canal");
+  if (!isUuid(pagamento) || (canal !== "whatsapp" && canal !== "telegram"))
+    return { erro: "Confira o canal do lembrete." };
+  const { data, error } = await supabase.rpc("financeiro_registrar_lembrete", {
+    p_pagamento: pagamento,
+    p_canal: canal,
+  });
+  if (error) return { erro: "Não foi possível registrar o envio manual." };
+  return data
+    ? { sucesso: "Envio manual informado no histórico." }
+    : {
+        erro: "O envio já consta hoje ou o lançamento está indisponível para este canal.",
+      };
+}

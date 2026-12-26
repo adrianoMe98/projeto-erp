@@ -15,6 +15,8 @@ import type {
   LinhaCarteira,
   Lembrete,
 } from "@/lib/financeiro.types";
+import { ambienteMercadoPago } from "@/lib/mercado-pago-servidor";
+import { RegistrarLembrete } from "./registrar";
 import { paginacao } from "@/lib/ipam";
 import {
   chaveRecebimento,
@@ -91,6 +93,11 @@ function AcoesLembrete({
                 Abrir Telegram
               </a>
             )}
+            <RegistrarLembrete
+              pagamento={item.id}
+              whatsapp={!!whatsapp}
+              telegram={!!telegram}
+            />
           </div>
         </details>
       )}
@@ -146,6 +153,19 @@ export default async function Cobrancas({
   });
   if (lembretes.error)
     throw new Error("Não foi possível consultar os lembretes.");
+  const idsPagina = [
+    ...new Set(lancamentos.data.map((item) => item.cliente_id)),
+  ];
+  const candidatos =
+    ambienteMercadoPago() && idsPagina.length
+      ? await supabase
+          .from("clientes")
+          .select("id")
+          .in("id", idsPagina)
+          .ilike("email", "%@example.test")
+          .eq("ativo", true)
+      : null;
+  const empresasTeste = new Set(candidatos?.data?.map((c) => c.id));
   const contatos = new Map(
     lembretes.data.map((item) => [item.pagamento_id, item]),
   );
@@ -166,9 +186,20 @@ export default async function Cobrancas({
     <>
       <div className="page-heading">
         <h1>Cobranças mensais</h1>
-        <Link className="button secondary" href="/financeiro">
-          Clientes e contratos
-        </Link>
+        <div className="financeiro-acoes">
+          <Link
+            className="button secondary"
+            href={
+              "/financeiro/painel?" +
+              new URLSearchParams({ mes: competencia, cliente })
+            }
+          >
+            Painel financeiro
+          </Link>
+          <Link className="button secondary" href="/financeiro">
+            Clientes e contratos
+          </Link>
+        </div>
       </div>
       <div className="financeiro-secoes">
         <section className="form-card grid gap-4" aria-label="Competência">
@@ -341,6 +372,19 @@ export default async function Cobrancas({
                           >
                             Editar lançamento
                           </Link>
+                          <Link
+                            href={`/financeiro/${item.cliente_id}/lembretes`}
+                          >
+                            Histórico de lembretes
+                          </Link>
+                          {item.forma_pagamento === "PIX" &&
+                            empresasTeste.has(item.cliente_id) && (
+                              <Link
+                                href={`/financeiro/${item.cliente_id}/mercado-pago?pagamento=${item.id}`}
+                              >
+                                Pix de teste
+                              </Link>
+                            )}
                           <AcoesLembrete
                             item={item}
                             contato={contatos.get(item.id)}

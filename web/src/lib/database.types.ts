@@ -150,6 +150,15 @@ export type Database = {
       financeiro_carteira: { Row: LinhaCarteira; Relationships: [] };
     };
     Functions: {
+      monitoramento_abrir_chamado: {
+        Args: {
+          p_equipamento: string;
+          p_fingerprint: string;
+          p_inicio: string;
+          p_alerta: string;
+        };
+        Returns: boolean;
+      };
       erp_usuarios: {
         Args: {
           p_busca?: string;

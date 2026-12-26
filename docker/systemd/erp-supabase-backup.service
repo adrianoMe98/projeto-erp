@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup dos dados e arquivos do ERP Supabase
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/erp-supabase/backup.env
+WorkingDirectory=%h/projetos/compose/projeto-erp-supabase
+ExecStart=/bin/sh scripts/backup-supabase.sh
+Nice=10
+TimeoutStartSec=45min

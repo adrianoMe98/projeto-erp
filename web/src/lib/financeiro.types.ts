@@ -104,7 +104,19 @@ type ContratoInput = Omit<
   data_vencimento: string | null;
 };
 
+export type Despesa = {
+  id: string;
+  cliente_id: string | null;
+  descricao: string;
+  valor: number;
+  data: string;
+  cancelada: boolean;
+};
+type CadastroDespesa = Omit<Despesa, "id" | "cancelada" | "valor"> & {
+  valor: string;
+};
 export type TabelasFinanceiro = {
+  financeiro_despesas: Tabela<Despesa, CadastroDespesa, { cancelada: boolean }>;
   financeiro_clientes: Tabela<
     PerfilFinanceiro,
     PerfilInput,
@@ -150,7 +162,94 @@ export type EnvioTelegram = Pick<
   chat_id: string;
   etapa: -3 | 0 | 3;
 };
+export type PixMercadoPago = {
+  ordem: string | null;
+  codigo: string | null;
+  estado:
+    "reservada" | "pendente" | "paga" | "encerrada" | "revisao" | "expirada";
+  valor: number;
+  expira_em: string | null;
+};
 export type FuncoesFinanceiro = {
+  financeiro_registrar_lembrete: {
+    Args: { p_pagamento: string; p_canal: "whatsapp" | "telegram" };
+    Returns: boolean;
+  };
+  financeiro_historico_lembretes: {
+    Args: { p_cliente: string; p_mes: string };
+    Returns: {
+      id: string;
+      registrado_em: string;
+      referencia: string;
+      canal: "whatsapp" | "telegram";
+      resultado: ResultadoTelegram | "informado";
+    }[];
+  };
+  financeiro_painel: {
+    Args: { p_mes: string; p_cliente?: string };
+    Returns: {
+      recebido_caixa: number;
+      despesas_caixa: number;
+      saldo_caixa: number;
+      cobrado: number;
+      recebido_competencia: number;
+      a_receber: number;
+      atrasado: number;
+    }[];
+  };
+  financeiro_relatorio_horas: {
+    Args: { p_mes: string; p_cliente?: string };
+    Returns: {
+      cliente_id: string;
+      empresa: string;
+      franquia: number;
+      consumidas: number;
+      saldo: number;
+    }[];
+  };
+  financeiro_renovacoes: {
+    Args: { p_cliente?: string };
+    Returns: {
+      id: string;
+      cliente_id: string;
+      empresa: string;
+      vencimento: string;
+      dias: number;
+      etapa: number;
+      visto: boolean;
+    }[];
+  };
+  financeiro_confirmar_renovacao: {
+    Args: { p_id: string; p_vencimento: string; p_etapa: number };
+    Returns: undefined;
+  };
+  financeiro_mp_reservar: {
+    Args: { p_cliente: string; p_pagamento: string };
+    Returns: {
+      id: string;
+      valor: number;
+      criada_em: string;
+      ordem: string | null;
+    }[];
+  };
+  financeiro_mp_consultar: {
+    Args: { p_cliente: string; p_pagamento: string };
+    Returns: PixMercadoPago[];
+  };
+  financeiro_mp_confirmar: {
+    Args: {
+      p_ref: string;
+      p_ordem: string;
+      p_transacao: string;
+      p_valor: string;
+      p_estado: string;
+      p_atualizada: string;
+      p_sandbox: boolean;
+      p_codigo?: string;
+      p_expira?: string;
+    };
+    Returns: string;
+  };
   financeiro_chave_pix: {
     Args: Record<PropertyKey, never>;
     Returns: string | null;

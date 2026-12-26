@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseConfig } from "@/lib/config";
 import type { Database } from "@/lib/database.types";
+import { lerCorpoJson } from "@/lib/http-json";
 import { lerEventoPix } from "@/lib/pix";
 
 function responder(dados: object, status: number) {
@@ -9,34 +10,6 @@ function responder(dados: object, status: number) {
     status,
     headers: { "Cache-Control": "no-store" },
   });
-}
-
-async function lerCorpo(request: Request) {
-  const leitor = request.body?.getReader();
-  if (!leitor) return { status: 400 as const };
-  const texto = new TextDecoder("utf-8", { fatal: true });
-  let conteudo = "";
-  let bytes = 0;
-  try {
-    for (;;) {
-      const parte = await leitor.read();
-      if (parte.done) break;
-      bytes += parte.value.byteLength;
-      if (bytes > 4096) {
-        await leitor.cancel();
-        return { status: 413 as const };
-      }
-      conteudo += texto.decode(parte.value, { stream: true });
-    }
-    return {
-      status: 200 as const,
-      dados: JSON.parse(conteudo + texto.decode()) as unknown,
-    };
-  } catch {
-    return { status: 400 as const };
-  } finally {
-    leitor.releaseLock();
-  }
 }
 
 export async function POST(request: Request) {
@@ -63,7 +36,7 @@ export async function POST(request: Request) {
   )
     return responder({ error: "unauthorized" }, 401);
 
-  const corpo = await lerCorpo(request);
+  const corpo = await lerCorpoJson(request, 4096);
   if (corpo.status !== 200)
     return responder(
       { error: corpo.status === 413 ? "payload_too_large" : "invalid_json" },

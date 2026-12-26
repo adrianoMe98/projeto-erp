@@ -5,6 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "ERP · Gestão",
   description: "Gestão de clientes e operações",
+  icons: { apple: "/icone/192" },
 };
 export default function RootLayout({
   children,

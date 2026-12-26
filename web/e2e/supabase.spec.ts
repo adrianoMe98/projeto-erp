@@ -118,6 +118,7 @@ test.afterAll(async () => {
       "contratos",
       "pagamentos",
       "financeiro_clientes",
+      "financeiro_despesas",
       "dados_contratuais",
     ]) {
       const resultado = await admin
@@ -1311,4 +1312,78 @@ test("gera mensalidade, concilia estados e prepara lembrete autorizado", async (
   await expect(linha.getByRole("link", { name: "Abrir WhatsApp" })).toHaveCount(
     0,
   );
+});
+
+test("painel financeiro registra despesas e acompanha lembretes manuais", async ({
+  page,
+}) => {
+  const hoje = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Recife",
+  }).format(new Date());
+  const perfil = await admin.from("financeiro_clientes").upsert({
+    cliente_id: clients[1],
+    valor_mensalidade: "125.50",
+    dia_vencimento: 10,
+    forma_pagamento: "TRA",
+    whatsapp_cobranca: "+5585988881111",
+  });
+  if (perfil.error) throw perfil.error;
+  const lancamento = await admin.from("pagamentos").insert({
+    cliente_id: clients[1],
+    referencia: "Consultoria teste",
+    valor: "125.50",
+    data_vencimento: hoje,
+  });
+  if (lancamento.error) throw lancamento.error;
+  await login(page, teamEmail);
+  await expect(page).toHaveURL(/\/clientes$/);
+  await page.goto("/financeiro/painel?cliente=" + clients[1]);
+  const carteira = page.getByRole("region", {
+    name: "Cobranças da competência",
+  });
+  await expect(carteira.getByText(/R\$\s125,50/)).toHaveCount(2);
+  const caixa = page.getByRole("region", { name: "Caixa do mês" });
+  await page.getByText("Registrar despesa").click();
+  await page.getByLabel("Descrição", { exact: true }).fill("Despesa de teste");
+  await page.getByLabel("Valor da despesa (R$)").fill("25,50");
+  await page.getByRole("button", { name: "Salvar despesa" }).click();
+  await expect(page.getByRole("status")).toHaveText("Despesa registrada.");
+  await expect(caixa.getByText(/^R\$\s25,50$/)).toBeVisible();
+  await page.getByRole("button", { name: "Alternar tema" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Cancelar despesa" }).click();
+  await expect(page.getByRole("cell", { name: "Cancelada" })).toBeVisible();
+  await expect(caixa.getByText(/^R\$\s25,50$/)).toHaveCount(0);
+  await page.getByRole("link", { name: "Cobranças mensais" }).click();
+  const linha = page.getByRole("row").filter({ hasText: "Consultoria teste" });
+  await linha.getByText("Revisar lembrete").click();
+  await linha.getByRole("button", { name: "Registrar envio manual" }).click();
+  await expect(linha.getByRole("status")).toContainText(
+    "Envio manual informado",
+  );
+  await linha.getByRole("link", { name: "Histórico de lembretes" }).click();
+  await expect(
+    page.getByRole("cell", { name: "Consultoria teste" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "Envio manual informado" }),
+  ).toBeVisible();
+  const manifest = await page.request.get("/manifest.webmanifest");
+  expect(await manifest.json()).toMatchObject({
+    display: "standalone",
+    start_url: "/",
+  });
+  for (const tamanho of [192, 512]) {
+    const icone = await page.request.get("/icone/" + tamanho);
+    expect(icone.status()).toBe(200);
+    expect(icone.headers()["content-type"]).toContain("image/png");
+    const png = await icone.body();
+    expect(png.readUInt32BE(16)).toBe(tamanho);
+    expect(png.readUInt32BE(20)).toBe(tamanho);
+  }
 });

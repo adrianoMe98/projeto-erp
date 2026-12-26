@@ -34,7 +34,9 @@ O administrador cadastra a chave de recebimento. A equipe pode revisar o valor,
 o vencimento e a chave Pix e abrir o WhatsApp ou Telegram do cliente autorizado.
 O [guia de lembretes](../docs/INTEGRACAO_PIX_WHATSAPP.md) explica como ativar
 opcionalmente o bot do Telegram para dois ou três avisos por mensalidade.
-O pagamento continua dependendo de baixa no ERP.
+O pagamento por chave estática depende de baixa no ERP. A consulta ao Mercado Pago
+é restrita ao ambiente de teste. O [roteiro das melhorias](../docs/OPERACAO_MELHORIAS_ERP.md)
+apresenta o painel de caixa, o histórico e a configuração dos recursos novos.
 
 A equipe imprime a minuta em A4 e anexa o PDF assinado pelo cadastro do contrato.
 O portal do cliente mostra seu perfil financeiro, pagamentos e contratos ativos.

@@ -21,6 +21,9 @@ export default async function Financeiro({
       <div className="page-heading">
         <h1>Contratos e financeiro</h1>
         <div className="financeiro-acoes">
+          <Link className="button secondary" href="/financeiro/painel">
+            Painel financeiro
+          </Link>
           <Link className="button" href="/financeiro/cobrancas">
             Cobranças mensais
           </Link>
