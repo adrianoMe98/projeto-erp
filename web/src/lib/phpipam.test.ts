@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { utils, write } from "xlsx";
-import { lerPhpIpam, planejarPhpIpam } from "./phpipam";
+import { lerPhpIpam, listarAbasPhpIpam, planejarPhpIpam } from "./phpipam";
 
 const colunas = [
   "endere&ccedil;o ip",
@@ -94,6 +94,52 @@ describe("importação do phpIPAM", () => {
         ],
       ]),
     ).toThrow(/cadastros divergentes/);
+  });
+
+  it("separa os clientes por aba e impede que o TXT atravesse os lotes", () => {
+    const livro = utils.book_new();
+    utils.book_append_sheet(
+      livro,
+      utils.aoa_to_sheet([
+        ["192.0.2.0/24 - Empresa A"],
+        colunas,
+        ["192.0.2.4", "", "", "a.example.test"],
+      ]),
+      "Empresa A",
+    );
+    utils.book_append_sheet(
+      livro,
+      utils.aoa_to_sheet([
+        ["198.51.100.0/24 - Empresa B"],
+        colunas,
+        ["192.0.2.0/29 - Rede em comum"],
+        colunas,
+      ]),
+      "Empresa B",
+    );
+    const arquivo: ArrayBuffer = write(livro, {
+      type: "array",
+      bookType: "biff8",
+    });
+    const hosts =
+      "192.0.2.4 alias.example.test\n198.51.100.9 b.example.test\n192.0.2.10 a2.example.test";
+
+    expect(listarAbasPhpIpam(arquivo)).toEqual([
+      { indice: 0, nome: "Empresa A", blocos: 1 },
+      { indice: 1, nome: "Empresa B", blocos: 2 },
+    ]);
+    expect(() => lerPhpIpam(arquivo, hosts)).toThrow(/Selecione uma aba/);
+    const plano = lerPhpIpam(arquivo, hosts, 0);
+    expect(plano.aba).toBe("Empresa A");
+    expect(plano.hostsDeOutrasAbas).toBe(1);
+    expect(plano.hostsAmbiguos).toBe(1);
+    expect(plano.foraDosBlocos).toEqual([]);
+    expect(
+      plano.lote.enderecos.map((item) => [item.endereco, item.observacoes]),
+    ).toEqual([
+      ["192.0.2.4", ""],
+      ["192.0.2.10", ""],
+    ]);
   });
 
   it("rejeita prefixos duplicados e endereços IPv4 de broadcast", () => {

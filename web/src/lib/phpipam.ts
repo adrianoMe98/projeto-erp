@@ -8,6 +8,7 @@ export const LIMITE_XLS = 2 * 1024 * 1024;
 export const LIMITE_HOSTS = 256 * 1024;
 const LIMITE_BLOCOS = 2000;
 const LIMITE_ENDERECOS = 5000;
+const tituloBloco = /^([^\s]+\/\d+)\s+-\s*(.*)$/;
 
 const entidades: Record<string, string> = {
   amp: "&",
@@ -78,7 +79,11 @@ const colunas = [
   "notas",
 ];
 
-export function planejarPhpIpam(abas: unknown[][][], arquivoHosts = "") {
+export function planejarPhpIpam(
+  abas: unknown[][][],
+  arquivoHosts = "",
+  outrasRedes: ReturnType<typeof ipaddr.parseCIDR>[] = [],
+) {
   const blocos: LotePhpIpam["blocos"] = [];
   const vlans = new Map<number, string>();
   const enderecos = new Map<
@@ -98,7 +103,7 @@ export function planejarPhpIpam(abas: unknown[][][], arquivoHosts = "") {
       const campos = linha.map(texto);
       if (campos.every((campo) => !campo)) continue;
       const primeiro = campos[0] ?? "";
-      const titulo = /^([^\s]+\/\d+)\s+-\s*(.*)$/.exec(primeiro);
+      const titulo = tituloBloco.exec(primeiro);
       if (titulo) {
         const cidr = calcularCidr(titulo[1]);
         if (
@@ -261,6 +266,8 @@ export function planejarPhpIpam(abas: unknown[][][], arquivoHosts = "") {
   }
 
   let hostsConciliados = 0;
+  let hostsDeOutrasAbas = 0;
+  let hostsAmbiguos = 0;
   const foraDosBlocos: string[] = [];
   const origens = blocos
     .map(({ prefixo }) => ({
@@ -275,11 +282,19 @@ export function planejarPhpIpam(abas: unknown[][][], arquivoHosts = "") {
   };
 
   for (const [endereco, nomes] of nomesHosts) {
-    const existente = enderecos.get(endereco);
-    if (!existente && !maisEspecifico(endereco)) {
+    const ip = ipaddr.parse(endereco);
+    const rede = maisEspecifico(endereco);
+    const apareceEmOutraAba = outrasRedes.some((outra) => pertence(ip, outra));
+    if (apareceEmOutraAba) {
+      if (rede) hostsAmbiguos++;
+      else hostsDeOutrasAbas++;
+      continue;
+    }
+    if (!rede) {
       foraDosBlocos.push(endereco);
       continue;
     }
+    const existente = enderecos.get(endereco);
     const [principal, ...apelidos] = nomes;
     if (existente) {
       hostsConciliados++;
@@ -334,13 +349,15 @@ export function planejarPhpIpam(abas: unknown[][][], arquivoHosts = "") {
   return {
     lote,
     hostsConciliados,
+    hostsDeOutrasAbas,
+    hostsAmbiguos,
     foraDosBlocos,
     realocados,
     duplicadosConciliados,
   };
 }
 
-export function lerPhpIpam(xls: ArrayBuffer, hosts: string) {
+function lerAbas(xls: ArrayBuffer) {
   const assinatura = new Uint8Array(xls, 0, Math.min(xls.byteLength, 8));
   if (
     assinatura.length !== 8 ||
@@ -349,7 +366,6 @@ export function lerPhpIpam(xls: ArrayBuffer, hosts: string) {
     )
   )
     throw new ErroPhpIpam("Selecione um arquivo .xls exportado pelo phpIPAM.");
-  let abas: unknown[][][];
   try {
     const excel = read(xls, {
       type: "array",
@@ -357,22 +373,60 @@ export function lerPhpIpam(xls: ArrayBuffer, hosts: string) {
       cellHTML: false,
     });
     if (excel.SheetNames.length > 64) throw new Error();
-    abas = excel.SheetNames.map((nome) => {
+    return excel.SheetNames.map((nome) => {
       const aba = excel.Sheets[nome];
-      if (!aba["!ref"]) return [];
+      if (!aba["!ref"]) return { nome: texto(nome), linhas: [] };
       const { e, s } = utils.decode_range(aba["!ref"]);
       if (e.r - s.r > 16000 || e.c - s.c > 32) throw new Error();
-      return utils.sheet_to_json<unknown[]>(aba, {
-        header: 1,
-        defval: "",
-        raw: true,
-        blankrows: true,
-      });
+      return {
+        nome: texto(nome),
+        linhas: utils.sheet_to_json<unknown[]>(aba, {
+          header: 1,
+          defval: "",
+          raw: true,
+          blankrows: true,
+        }),
+      };
     });
   } catch {
     throw new ErroPhpIpam(
       "Não foi possível ler a planilha XLS ou ela excede os limites.",
     );
   }
-  return planejarPhpIpam(abas, hosts);
+}
+
+function cidrsDaAba(linhas: unknown[][]) {
+  return linhas.flatMap(([celula]) => {
+    const titulo = tituloBloco.exec(texto(celula));
+    const cidr = titulo ? calcularCidr(titulo[1]) : null;
+    return cidr ? [cidr.cidr] : [];
+  });
+}
+
+export function listarAbasPhpIpam(xls: ArrayBuffer) {
+  return lerAbas(xls)
+    .map(({ nome, linhas }, indice) => ({
+      nome,
+      indice,
+      blocos: cidrsDaAba(linhas).length,
+    }))
+    .filter(({ blocos }) => blocos > 0);
+}
+
+export function lerPhpIpam(xls: ArrayBuffer, hosts: string, indice?: number) {
+  const abas = lerAbas(xls);
+  const selecionada = indice ?? (abas.length === 1 ? 0 : -1);
+  const aba = abas[selecionada];
+  if (!aba)
+    throw new ErroPhpIpam("Selecione uma aba da planilha para importar.");
+
+  const outrasRedes = abas.flatMap(({ linhas }, posicao) =>
+    posicao === selecionada
+      ? []
+      : cidrsDaAba(linhas).map((cidr) => ipaddr.parseCIDR(cidr)),
+  );
+  return {
+    aba: aba.nome,
+    ...planejarPhpIpam([aba.linhas], hosts, outrasRedes),
+  };
 }

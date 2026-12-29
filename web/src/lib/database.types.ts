@@ -19,7 +19,8 @@ export type Cliente = {
   id: string;
   nome_fantasia: string;
   razao_social: string;
-  cnpj: string;
+  cnpj: string | null;
+  endereco: string;
   contato_principal: string;
   email: string;
   telefone: string;
@@ -30,8 +31,8 @@ export type Cliente = {
 };
 export type ClienteInput = Omit<
   Cliente,
-  "id" | "created_at" | "updated_at" | "franquia_horas"
-> & { franquia_horas?: number };
+  "id" | "created_at" | "updated_at" | "franquia_horas" | "endereco"
+> & { franquia_horas?: number; endereco?: string };
 export type Perfil = {
   id: string;
   nome: string;
@@ -150,6 +151,10 @@ export type Database = {
       financeiro_carteira: { Row: LinhaCarteira; Relationships: [] };
     };
     Functions: {
+      erp_pre_cadastrar_clientes: {
+        Args: { p_registros: { nome_fantasia: string; endereco: string }[] };
+        Returns: { inseridos: number; existentes: number };
+      };
       monitoramento_abrir_chamado: {
         Args: {
           p_equipamento: string;

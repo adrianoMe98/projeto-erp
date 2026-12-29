@@ -11,6 +11,7 @@ export function parseCliente(form: FormData): ClienteInput {
     .toUpperCase();
   const email = read("email");
   const telefone = read("telefone");
+  const endereco = read("endereco");
   const franquia = read("franquia_horas");
   if (!nome_fantasia || nome_fantasia.length > 150)
     throw new Error("Informe um nome de até 150 caracteres.");
@@ -20,6 +21,8 @@ export function parseCliente(form: FormData): ClienteInput {
     throw new Error(
       "Informe um CNPJ com 14 caracteres, terminando em dois dígitos.",
     );
+  if (endereco.length > 250)
+    throw new Error("Informe um endereço de até 250 caracteres.");
   if (razao_social.length > 150 || telefone.length > 30)
     throw new Error("Razão social ou telefone excede o tamanho permitido.");
   if (
@@ -41,11 +44,14 @@ export function parseCliente(form: FormData): ClienteInput {
     cnpj,
     email,
     telefone,
+    ...(form.has("endereco") ? { endereco } : {}),
     ...(franquia ? { franquia_horas: Number(franquia) } : {}),
     ativo: form.get("ativo") === "on",
   };
 }
 
-export function formatCnpj(value: string) {
-  return value.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5");
+export function formatCnpj(value: string | null) {
+  return (
+    value?.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, "$1.$2.$3/$4-$5") ?? "—"
+  );
 }

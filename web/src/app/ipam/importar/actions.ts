@@ -10,16 +10,59 @@ import {
   LIMITE_HOSTS,
   LIMITE_XLS,
   lerPhpIpam,
+  listarAbasPhpIpam,
 } from "@/lib/phpipam";
 
 type Confirmacao = { assinatura: string; resumo: ResumoImportacaoIpam };
+
+export type AbaPhpIpam = ReturnType<typeof listarAbasPhpIpam>[number];
+
+async function lerPlanilha(form: FormData) {
+  const xls = form.get("planilha");
+  if (
+    !(xls instanceof File) ||
+    xls.size === 0 ||
+    xls.size > LIMITE_XLS ||
+    !xls.name.toLowerCase().endsWith(".xls")
+  )
+    throw new ErroPhpIpam(
+      "Selecione a planilha .xls do phpIPAM, com até 2 MiB.",
+    );
+  return xls.arrayBuffer();
+}
+
+function erroLeitura(error: unknown) {
+  return {
+    erro:
+      error instanceof ErroPhpIpam
+        ? error.message
+        : "Não foi possível ler os arquivos da importação.",
+  };
+}
+
+export async function identificarAbasPhpIpam(form: FormData) {
+  await requireAdmin();
+  try {
+    const abas = listarAbasPhpIpam(await lerPlanilha(form));
+    if (!abas.length)
+      throw new ErroPhpIpam(
+        "A planilha não contém abas com blocos do phpIPAM.",
+      );
+    return { abas };
+  } catch (error) {
+    return erroLeitura(error);
+  }
+}
 
 export type ResultadoImportacao =
   | { erro: string }
   | {
       confirmacao: Confirmacao;
       concluida: boolean;
+      aba: string;
       hostsConciliados: number;
+      hostsDeOutrasAbas: number;
+      hostsAmbiguos: number;
       foraDosBlocos: number;
       exemplosFora: string[];
       realocados: number;
@@ -32,17 +75,12 @@ export async function importarPhpIpam(
 ): Promise<ResultadoImportacao> {
   const { supabase } = await requireAdmin();
   const cliente = form.get("cliente");
-  const xls = form.get("planilha");
+  const aba = form.get("aba");
   const hosts = form.get("hosts");
   if (typeof cliente !== "string" || !isUuid(cliente))
     return { erro: "Selecione o cliente que receberá os dados." };
-  if (
-    !(xls instanceof File) ||
-    xls.size === 0 ||
-    xls.size > LIMITE_XLS ||
-    !xls.name.toLowerCase().endsWith(".xls")
-  )
-    return { erro: "Selecione a planilha .xls do phpIPAM, com até 2 MiB." };
+  if (typeof aba === "string" && aba && !/^\d{1,2}$/.test(aba))
+    return { erro: "Selecione uma aba da planilha para importar." };
   if (
     hosts instanceof File &&
     (hosts.size > LIMITE_HOSTS ||
@@ -53,23 +91,21 @@ export async function importarPhpIpam(
   let plano;
   try {
     plano = lerPhpIpam(
-      await xls.arrayBuffer(),
+      await lerPlanilha(form),
       hosts instanceof File ? await hosts.text() : "",
+      typeof aba === "string" && aba ? Number(aba) : undefined,
     );
   } catch (error) {
-    return {
-      erro:
-        error instanceof ErroPhpIpam
-          ? error.message
-          : "Não foi possível ler os arquivos da importação.",
-    };
+    return erroLeitura(error);
   }
 
   const assinatura = createHash("sha256")
-    .update(JSON.stringify([cliente, plano.lote]))
+    .update(JSON.stringify([cliente, plano.aba, plano.lote]))
     .digest("hex");
   if (confirmacao && confirmacao.assinatura !== assinatura)
-    return { erro: "O cliente ou os arquivos mudaram. Gere uma nova prévia." };
+    return {
+      erro: "O cliente, a aba ou os arquivos mudaram. Gere uma nova prévia.",
+    };
   if (confirmacao && plano.foraDosBlocos.length)
     return {
       erro: "O TXT contém endereços sem um bloco correspondente. Revise os arquivos e gere uma nova prévia.",
@@ -100,7 +136,10 @@ export async function importarPhpIpam(
   return {
     confirmacao: { assinatura, resumo: data },
     concluida: Boolean(confirmacao),
+    aba: plano.aba,
     hostsConciliados: plano.hostsConciliados,
+    hostsDeOutrasAbas: plano.hostsDeOutrasAbas,
+    hostsAmbiguos: plano.hostsAmbiguos,
     foraDosBlocos: plano.foraDosBlocos.length,
     exemplosFora: plano.foraDosBlocos.slice(0, 12),
     realocados: plano.realocados,

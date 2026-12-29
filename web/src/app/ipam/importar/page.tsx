@@ -13,21 +13,16 @@ export default async function ImportarPhpIpam() {
           <Link href="/ipam">← IPAM</Link>
           <h1>Importar do phpIPAM</h1>
           <p className="muted">
-            Confira os blocos, endereços e VLANs antes de gravar. Os cadastros
-            existentes são preservados.
+            Confira cada aba e selecione o cliente de destino antes de gravar.
           </p>
         </div>
       </div>
-      {clientes.length ? (
-        <ImportacaoPhpIpam
-          clientes={clientes.map(({ id, nome_fantasia }) => ({
-            id,
-            nome: nome_fantasia,
-          }))}
-        />
-      ) : (
-        <p>Cadastre o cliente que receberá os dados no ERP.</p>
-      )}
+      <ImportacaoPhpIpam
+        clientes={clientes.map(({ id, nome_fantasia }) => ({
+          id,
+          nome: nome_fantasia,
+        }))}
+      />
     </>
   );
 }
