@@ -17,3 +17,6 @@ supabase/
 *.tar.gz
 *.tar.gz.sha256
 *.sql
+
+phpipam_hosts_*.txt
+phpipam_IP_address_export_*.xls

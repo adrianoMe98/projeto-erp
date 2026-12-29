@@ -16,7 +16,7 @@ edita chamados, vincula equipamentos da empresa, registra horas manuais e consul
 apontamentos. O cronômetro inicia em **Em andamento**, acumula ao sair desse estado e
 converte o total em um apontamento ao concluir. Cancelar descarta o tempo em aberto.
 
-Em **IPAM**, a equipe cadastra equipamentos, VLANs, seções e VRFs por cliente.
+Em **IPAM**, a equipe cadastra equipamentos, VLANs, seções e VRFs por cliente. Administradores podem [importar um XLS do phpIPAM com um TXT opcional](../docs/IMPORTACAO_PHPIPAM.md).
 Crie um bloco raiz e abra seu detalhe para cadastrar filhos, conferir a prévia de
 subdivisão e alocar blocos IPv4 ou IPv6. O detalhe exibe ocupação, mapa, histórico
 e o próximo IP livre. O endereço sugerido pode ser usado no formulário de cadastro.

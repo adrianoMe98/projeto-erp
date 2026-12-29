@@ -1,6 +1,30 @@
 export type StatusSubrede = "A" | "C" | "R" | "D";
 export type StatusEndereco = Exclude<StatusSubrede, "C">;
 
+export type LotePhpIpam = {
+  blocos: { prefixo: string; descricao: string; vlan: number | null }[];
+  vlans: { numero: number; nome: string }[];
+  enderecos: {
+    prefixo: string;
+    endereco: string;
+    hostname: string;
+    descricao: string;
+    estado: StatusEndereco;
+    mac: string | null;
+    responsavel: string;
+    observacoes: string;
+  }[];
+};
+
+export type ResumoImportacaoIpam = {
+  blocosNovos: number;
+  blocosExistentes: number;
+  enderecosNovos: number;
+  enderecosExistentes: number;
+  vlansNovas: number;
+  vlansExistentes: number;
+};
+
 type InventarioBase = { id: string; cliente_id: string; nome: string };
 export type SecaoIpam = InventarioBase & { descricao: string; ordem: number };
 export type Vrf = InventarioBase & {
@@ -159,6 +183,15 @@ export type FuncoesIpam = {
   ipam_subdividir: {
     Args: ArgsDivisao & { p_descricao?: string };
     Returns: string[];
+  };
+  ipam_importar_phpipam: {
+    Args: {
+      p_cliente: string;
+      p_lote: LotePhpIpam;
+      p_confirmar?: boolean;
+      p_esperado?: ResumoImportacaoIpam;
+    };
+    Returns: ResumoImportacaoIpam;
   };
   ipam_salvar_subrede: {
     Args: { p_dados: DadosSubrede; p_id?: string };

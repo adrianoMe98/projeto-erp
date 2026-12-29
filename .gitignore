@@ -41,3 +41,7 @@ web/test-results/
 supabase/.temp/
 supabase/.branches/
 !supabase/**/*.sql
+
+# Exportações privadas do phpIPAM
+/phpipam_hosts_*.txt
+/phpipam_IP_address_export_*.xls

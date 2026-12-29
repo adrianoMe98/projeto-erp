@@ -11,6 +11,7 @@ levantamento o legado, os anexos e os backups que serão migrados ou retidos.
 | Acesso e cadastro | Autenticar e vincular contas à empresa. E-mail, nome, papel de acesso e dados de contato. | Supabase Auth e PostgreSQL. E-mails de convite e recuperação vão ao Mailpit na homologação. Em outra instalação, verificar o SMTP configurado e os destinatários. |
 | Contratos e financeiro | Manter contratos e lançamentos. O cadastro admite dados do representante, como endereço, CPF e RG, além de minutas, PDFs, referências, valores, vencimentos e baixas. | Banco e Storage privado no Supabase. A equipe gerencia os registros. O portal oferece ao cliente acesso aos próprios lançamentos e documentos previstos para seu perfil. |
 | Chamados, horas e redes | Atender solicitações e documentar infraestrutura. Descrições e apontamentos podem identificar pessoas. Equipamentos, endereços e planos de rede podem identificar a infraestrutura do cliente. | Supabase e portal, com políticas de acesso por papel, empresa e operação. Verificar também os arquivos disponibilizados para download. |
+| Importação phpIPAM | Transferir a estrutura de rede do cliente. Os campos podem incluir IPs, MACs, hostnames, responsáveis e notas, com possibilidade de identificar pessoas e ativos. | Análise no servidor do ERP, sem persistência dos arquivos enviados. Após confirmação administrativa, os registros e o histórico operacional ficam no PostgreSQL, com consulta pelo escopo do cliente. |
 | Rascunhos de cobrança | Preparar lembretes com a empresa, referência, valor, vencimento e chave Pix. O telefone autorizado identifica o destinatário. | Ao abrir o link, o telefone e o texto compõem a URL enviada ao WhatsApp ou Telegram. O operador confirma o envio no aplicativo. |
 | Bot do Telegram | Vincular uma conversa e agendar lembretes. O ERP usa o identificador do chat, o código temporário e o resultado de cada envio. | O bot conversa com a API do Telegram e transmite o conteúdo do lembrete à conversa privada vinculada. É opcional e começa desligado. O comando `/stop` revoga o vínculo automático. |
 | Pix via Mercado Pago em teste | Validar emissão e baixa. O provedor recebe um e-mail e nome de teste fixos, valor e referência opaca. O ERP guarda os identificadores da ordem e da transação, valor, código e estado. | API Orders e webhook em homologação. O ERP limita a funcionalidade a empresas fictícias no Supabase local. |
@@ -34,6 +35,11 @@ levantamento o legado, os anexos e os backups que serão migrados ou retidos.
   provedor, os papéis, os destinatários e a retenção aplicável. Antes de
   ativar monitoramento, validar a lista autorizada, os campos enviados,
   o acesso ao chamado do cliente e a retenção dos identificadores.
+- Na importação phpIPAM, confirme a atribuição do cliente e se descrições,
+  responsáveis e notas estão adequados à visibilidade do portal. Defina prazo
+  de retenção e descarte das exportações locais com o responsável pelo
+  tratamento. Restrinja o acesso aos arquivos e à infraestrutura do cliente.
+  [LGPD](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm)
 - Definir como a operação recebe e verifica solicitações de titulares e encaminha
   consulta, correção e eliminação cabível. Considerar os registros que precisam
   ser mantidos por obrigação legal ou contratual. [Direitos dos titulares na ANPD](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados)
