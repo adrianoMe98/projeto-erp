@@ -1,30 +1,29 @@
 "use client";
 
 import { PanelLeft, Search, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 export function RecolherMenu() {
+  const [mini, setMini] = useState(false);
+  useEffect(() => {
+    setMini(document.documentElement.dataset.sidebar === "mini");
+  }, []);
   return (
     <button
       type="button"
       className="icon-button sidebar-toggle"
       aria-label="Recolher ou expandir menu"
       aria-controls="menu-workspace"
+      aria-pressed={mini}
       title="Recolher ou expandir menu"
-      onClick={(event) => {
-        const mini = document.documentElement.dataset.sidebar !== "mini";
-        document.documentElement.dataset.sidebar = mini ? "mini" : "full";
-        event.currentTarget.setAttribute("aria-pressed", String(mini));
+      onClick={() => {
+        const proximo = document.documentElement.dataset.sidebar !== "mini";
+        document.documentElement.dataset.sidebar = proximo ? "mini" : "full";
+        setMini(proximo);
         try {
-          localStorage.setItem("erp-sidebar", mini ? "mini" : "full");
+          localStorage.setItem("erp-sidebar", proximo ? "mini" : "full");
         } catch {}
-      }}
-      ref={(botao) => {
-        botao?.setAttribute(
-          "aria-pressed",
-          String(document.documentElement.dataset.sidebar === "mini"),
-        );
       }}
     >
       <PanelLeft size={18} aria-hidden />
