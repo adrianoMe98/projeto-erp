@@ -16,6 +16,10 @@ primeira competência e pausa ao limpar esse campo.
 
 ## Lembretes com chave Pix
 
+Antes de habilitar um canal com clientes reais, confira as decisões pendentes
+no [inventário de dados](PRIVACIDADE_ERP.md#decisões-a-validar) e registre a
+autorização conforme o [padrão do projeto](GOVERNANCA.md).
+
 1. Como administrador, abra **Financeiro → Cobranças mensais → Cadastrar chave Pix**.
    Informe duas vezes uma chave já registrada no banco. Prefira a aleatória.
    Também são aceitos e-mail e telefone com código do país, por exemplo

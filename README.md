@@ -11,9 +11,16 @@ o roteiro de testes estão no [guia de homologação](docs/HOMOLOGACAO_SUPABASE.
 
 ## Continuidade no Codex
 
-O desenvolvimento está na branch `development`. Leia [AGENTS.md](AGENTS.md) e o
-[registro de continuidade](docs/CONTINUIDADE_CODEX.md) para conhecer a base, os ambientes e
-as pendências. Para preparar e validar o ambiente:
+Adriano de Lima Alves (@adrianoMe98) é o desenvolvedor responsável e mantenedor das
+contribuições próprias deste repositório. O desenvolvimento é assistido por IA e
+sujeito a revisão humana. Preserve a autoria, as marcas, os avisos, as licenças e
+os créditos de terceiros.
+
+Leia [AGENTS.md](AGENTS.md), o [padrão de governança](docs/GOVERNANCA.md) e o
+[registro de continuidade](docs/CONTINUIDADE_CODEX.md) para conhecer os ambientes,
+o fluxo de revisão e as pendências. As próximas propostas estão no
+[plano de melhorias](docs/PLANO_MELHORIAS.md). Use os comandos abaixo para preparar
+e validar o ambiente Django da branch `development`.
 
 ```sh
 sh scripts/codex-setup.sh
