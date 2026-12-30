@@ -541,21 +541,6 @@
 .ipam-mapa-grade [data-estado="X"] {
   background: var(--muted);
 }
-.ipam-legenda [data-estado="A"] {
-  background: var(--success);
-}
-.ipam-legenda [data-estado="R"] {
-  background: var(--warning);
-}
-.ipam-legenda [data-estado="D"] {
-  background: var(--danger-text);
-}
-.ipam-legenda [data-estado="S"] {
-  background: var(--primary);
-}
-.ipam-legenda [data-estado="X"] {
-  background: var(--muted);
-}
 @media (max-width: 1120px) {
   .ipam-filtros-painel {
     grid-template-columns: repeat(3, minmax(0, 1fr)) auto;

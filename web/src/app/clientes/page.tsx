@@ -47,9 +47,16 @@ export default async function Clientes({
           </p>
         </div>
         {staff && (
-          <Link className="button" href="/clientes/novo">
-            + Novo cliente
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {perfil.papel === "admin" && (
+              <Link className="button secondary" href="/clientes/importar">
+                Importar clientes
+              </Link>
+            )}
+            <Link className="button" href="/clientes/novo">
+              + Novo cliente
+            </Link>
+          </div>
         )}
       </div>
       <section className="stat-card">
@@ -100,16 +107,23 @@ export default async function Clientes({
                     <td>
                       <strong>{cliente.nome_fantasia}</strong>
                       <small>
-                        {cliente.razao_social || cliente.email || "—"}
+                        {cliente.razao_social ||
+                          cliente.email ||
+                          cliente.endereco ||
+                          "—"}
                       </small>
                     </td>
                     <td>{formatCnpj(cliente.cnpj)}</td>
-                    <td>{cliente.contato_principal}</td>
+                    <td>{cliente.contato_principal || "—"}</td>
                     <td>
                       <span
                         className={`badge ${cliente.ativo ? "green" : "gray"}`}
                       >
-                        {cliente.ativo ? "Ativo" : "Inativo"}
+                        {cliente.ativo
+                          ? "Ativo"
+                          : cliente.cnpj
+                            ? "Inativo"
+                            : "Cadastro pendente"}
                       </span>
                     </td>
                     {staff && (

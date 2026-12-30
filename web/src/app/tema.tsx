@@ -1,14 +1,20 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export function AlternarTema() {
+  const [claro, setClaro] = useState(false);
+  useEffect(() => {
+    setClaro(document.documentElement.dataset.theme === "light");
+  }, []);
+
   function alternar() {
-    const tema =
-      document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = tema;
+    const proximoClaro = document.documentElement.dataset.theme !== "light";
+    document.documentElement.dataset.theme = proximoClaro ? "light" : "dark";
+    setClaro(proximoClaro);
     try {
-      localStorage.setItem("erp-tema", tema);
+      localStorage.setItem("erp-tema", proximoClaro ? "light" : "dark");
     } catch {}
   }
 
@@ -17,7 +23,8 @@ export function AlternarTema() {
       type="button"
       className="icon-button theme-button"
       aria-label="Alternar tema"
-      title="Alternar tema"
+      aria-pressed={claro}
+      title={claro ? "Ativar tema escuro" : "Ativar tema claro"}
       onClick={alternar}
     >
       <Sun className="theme-sun" size={17} aria-hidden />

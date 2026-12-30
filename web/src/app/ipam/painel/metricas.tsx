@@ -83,8 +83,12 @@ export function CartoesIpam({
 }) {
   const v4 = percentual(dados.ocupados_v4, dados.total_v4);
   const v6 = percentual(dados.ocupados_v6, dados.total_v6);
-  const total = BigInt(dados.total_v4) + BigInt(dados.total_v6);
-  const livres = total - BigInt(dados.ocupados_v4) - BigInt(dados.ocupados_v6);
+  const totalV4 = BigInt(dados.total_v4);
+  const ocupadosV4 = BigInt(dados.ocupados_v4);
+  const livresV4 = totalV4 > ocupadosV4 ? totalV4 - ocupadosV4 : 0n;
+  const totalV6 = BigInt(dados.total_v6);
+  const ocupadosV6 = BigInt(dados.ocupados_v6);
+  const livresV6 = totalV6 > ocupadosV6 ? totalV6 - ocupadosV6 : 0n;
   const novos = dados.serie.reduce((soma, dia) => soma + dia, 0);
 
   return (
@@ -146,12 +150,38 @@ export function CartoesIpam({
         <span className="kpi-rotulo">
           <Radio size={16} aria-hidden /> IPs disponíveis
         </span>
-        <strong title={quantidade(livres)}>{compactoSeGrande(livres)}</strong>
-        <span className="kpi-legenda">
-          {total
-            ? decimal.format(percentual(livres, total)) + "% disponíveis"
-            : "Sem capacidade cadastrada"}
-        </span>
+        {totalV4 > 0n ? (
+          <>
+            <strong title={quantidade(livresV4) + " IPv4 livres"}>
+              {compactoSeGrande(livresV4)}
+            </strong>
+            <span className="kpi-legenda">
+              {decimal.format(percentual(livresV4, totalV4))}% IPv4 disponíveis
+            </span>
+            {totalV6 > 0n && (
+              <span
+                className="kpi-legenda"
+                title={quantidade(livresV6) + " endereços IPv6 livres"}
+              >
+                IPv6: {compactoSeGrande(livresV6)} livres
+              </span>
+            )}
+          </>
+        ) : totalV6 > 0n ? (
+          <>
+            <strong title={quantidade(livresV6) + " endereços IPv6 livres"}>
+              {compactoSeGrande(livresV6)}
+            </strong>
+            <span className="kpi-legenda">
+              {decimal.format(percentual(livresV6, totalV6))}% IPv6 disponíveis
+            </span>
+          </>
+        ) : (
+          <>
+            <strong>0</strong>
+            <span className="kpi-legenda">Sem capacidade cadastrada</span>
+          </>
+        )}
       </Link>
       <Link
         className="ipam-kpi"

@@ -3,6 +3,7 @@ import {
   Filter,
   GitFork,
   Grid3X3,
+  Import,
   List,
   Network,
   Plus,
@@ -217,6 +218,11 @@ export default async function Ipam({
         </div>
         {staff && (
           <div className="ipam-acoes">
+            {perfil.papel === "admin" && (
+              <Link className="button secondary" href="/ipam/importar">
+                <Import size={17} aria-hidden /> Importar phpIPAM
+              </Link>
+            )}
             <Link
               className="button secondary"
               href={"/ipam/inventario" + contextoInventario}

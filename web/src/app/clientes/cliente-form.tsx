@@ -15,6 +15,11 @@ export function ClienteForm({ cliente }: { cliente?: Cliente }) {
         <h2>Informações do cliente</h2>
         <p>Comece pelos dados que sua equipe usa no dia a dia.</p>
       </div>
+      {cliente && !cliente.cnpj && (
+        <p className="muted">
+          Complete o CNPJ e o contato principal para concluir o pré-cadastro.
+        </p>
+      )}
       <div className="form-grid">
         <label>
           Nome fantasia
@@ -37,7 +42,7 @@ export function ClienteForm({ cliente }: { cliente?: Cliente }) {
           CNPJ
           <input
             name="cnpj"
-            defaultValue={cliente?.cnpj}
+            defaultValue={cliente?.cnpj ?? ""}
             required
             maxLength={18}
             placeholder="00.000.000/0001-00"
@@ -68,6 +73,14 @@ export function ClienteForm({ cliente }: { cliente?: Cliente }) {
             type="tel"
             defaultValue={cliente?.telefone}
             maxLength={30}
+          />
+        </label>
+        <label>
+          Endereço cadastral
+          <input
+            name="endereco"
+            defaultValue={cliente?.endereco}
+            maxLength={250}
           />
         </label>
         <label>

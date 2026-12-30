@@ -48,6 +48,9 @@ export async function Workspace({
 
   return (
     <div className="workspace">
+      <a className="sr-only skip-link" href="#conteudo-principal">
+        Ir para o conteúdo principal
+      </a>
       <aside className="sidebar">
         <div className="sidebar-heading">
           <Link className="workspace-brand" aria-label="ERP" href="/clientes">
@@ -106,7 +109,9 @@ export async function Workspace({
             </form>
           </div>
         </header>
-        <main className="content">{children}</main>
+        <main id="conteudo-principal" className="content" tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );
