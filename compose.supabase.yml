@@ -1,0 +1,22 @@
+name: erp-supabase
+
+services:
+  web:
+    image: erp-supabase-web:homologacao
+    build:
+      context: ./web
+    env_file: ./web/.env.docker
+    environment:
+      ERP_SUPABASE_URL: http://supabase_kong_erp-rewrite:8000
+    ports:
+      - "${ERP_WEB_HOST:-0.0.0.0}:${ERP_WEB_PORT:-3001}:3000"
+    networks:
+      - supabase
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+networks:
+  supabase:
+    name: supabase_network_erp-rewrite
+    external: true
